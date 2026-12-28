@@ -18,7 +18,8 @@
     "test": "tsc -p tsconfig.test.json && node --test --test-concurrency=1 dist-test/test/*.test.js"
   },
   "dependencies": {
-    "@realm/domain": "workspace:*"
+    "@realm/domain": "workspace:*",
+    "e2b": "^2.68.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

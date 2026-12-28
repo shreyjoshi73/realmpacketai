@@ -9,6 +9,8 @@ import {
 import { materializeFiles } from "./workspace.js";
 
 const E2B_WORKSPACE_DIR = "/workspace";
+const MIN_SANDBOX_LIFETIME_MS = 60_000;
+const SANDBOX_LIFETIME_HEADROOM_MS = 30_000;
 
 export interface E2BSandboxCreateOptions {
   apiKey: string;
@@ -45,6 +47,14 @@ export interface E2BEvaluatorOptions {
   client?: E2BClientAdapter;
 }
 
+function isCommandExitError(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) {
+    return false;
+  }
+  const obj = err as { name?: unknown };
+  return obj.name === "CommandExitError";
+}
+
 function isTimeoutError(err: unknown): boolean {
   if (typeof err !== "object" || err === null) {
     return false;
@@ -52,9 +62,14 @@ function isTimeoutError(err: unknown): boolean {
   const obj = err as { name?: unknown; message?: unknown; code?: unknown };
   const name = typeof obj.name === "string" ? obj.name : "";
   const message = typeof obj.message === "string" ? obj.message : "";
+  const code = typeof obj.code === "string" ? obj.code : "";
   return (
-    /timeout|timed.?out|deadline.?exceeded/i.test(name) ||
-    /timeout|timed.?out|deadline.?exceeded/i.test(message)
+    /^(TimeoutError|SandboxNotRunningError|AbortError)$/i.test(name) ||
+    /timeout|timed.?out|deadline.?exceeded|abort/i.test(name) ||
+    /timeout|timed.?out|deadline.?exceeded|end of life|sandbox.*(was killed|not running)|aborted/i.test(
+      message,
+    ) ||
+    /deadline.?exceeded|abort_err/i.test(code)
   );
 }
 
@@ -71,18 +86,24 @@ function extractCommandErrorDetails(err: unknown): {
     stdout?: unknown;
     stderr?: unknown;
     message?: unknown;
+    error?: unknown;
   };
   const src = obj.result ?? obj;
   const stdout = typeof src.stdout === "string" ? src.stdout : "";
   const stderr = typeof src.stderr === "string" ? src.stderr : "";
-  const combined = [stdout, stderr].filter((part) => part.length > 0).join("\n");
+  const combined = combineOutput(stdout, stderr);
   const exitCode =
     typeof src.exitCode === "number" ? src.exitCode : null;
 
   if (combined.length > 0) {
     return { exitCode, output: combined };
   }
-  const message = typeof obj.message === "string" ? obj.message : String(err);
+  const message =
+    typeof obj.message === "string" && obj.message.length > 0
+      ? obj.message
+      : typeof obj.error === "string" && obj.error.length > 0
+        ? obj.error
+        : String(err);
   return { exitCode, output: message };
 }
 
@@ -169,9 +190,13 @@ export class E2BEvaluator implements SandboxEvaluator {
     }
 
     const files = materializeFiles(input);
+    const sandboxTimeoutMs = Math.max(
+      MIN_SANDBOX_LIFETIME_MS,
+      timeoutMs + SANDBOX_LIFETIME_HEADROOM_MS,
+    );
     const sandbox = await this.client.createSandbox({
       apiKey: this.apiKey,
-      timeoutMs,
+      timeoutMs: sandboxTimeoutMs,
       allowInternetAccess: false,
     });
 
@@ -195,6 +220,14 @@ export class E2BEvaluator implements SandboxEvaluator {
       });
     } catch (err) {
       const details = extractCommandErrorDetails(err);
+      if (isCommandExitError(err) && details.exitCode !== null) {
+        return normalizeEvaluationResult({
+          exitCode: details.exitCode,
+          output: details.output,
+          durationMs: Date.now() - startedAt,
+          timedOut: false,
+        });
+      }
       if (isTimeoutError(err)) {
         return normalizeEvaluationResult({
           exitCode: details.exitCode ?? 124,
@@ -228,11 +261,16 @@ export class E2BEvaluator implements SandboxEvaluator {
   ): Promise<E2BCommandResult> {
     let timer: NodeJS.Timeout | undefined;
     try {
+      const runPromise = sandbox.commands.run(command, {
+        cwd: E2B_WORKSPACE_DIR,
+        timeoutMs,
+      });
+      // Prevent unhandled rejection if the timer wins the race and sandbox.kill()
+      // subsequently terminates the in-flight command stream.
+      runPromise.catch(() => {});
+
       return await Promise.race([
-        sandbox.commands.run(command, {
-          cwd: E2B_WORKSPACE_DIR,
-          timeoutMs,
-        }),
+        runPromise,
         new Promise<never>((_resolve, reject) => {
           timer = setTimeout(() => {
             const timeoutErr = new Error(

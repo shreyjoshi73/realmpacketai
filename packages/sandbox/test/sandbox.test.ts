@@ -265,11 +265,19 @@ describe("E2BEvaluator (mocked adapter) and createEvaluator factory", () => {
     }
   });
 
-  it("creates a fresh microVM per evaluation with outbound network disabled and a 30s hard timeout cap", async () => {
+  it("creates a fresh microVM per evaluation with outbound network disabled, lifetime headroom, and a 30s hard command timeout cap", async () => {
     const createCalls: E2BSandboxCreateOptions[] = [];
+    const runTimeoutCalls: number[] = [];
     let killCount = 0;
     const writtenFiles = new Map<string, string>();
-    let mode: "pass" | "fail" | "timeout" | "egress" = "pass";
+    let mode:
+      | "pass"
+      | "fail"
+      | "commandExitError"
+      | "timeout"
+      | "notRunning"
+      | "abort"
+      | "egress" = "pass";
 
     const mockClient: E2BClientAdapter = {
       async createSandbox(opts): Promise<E2BSandboxInstance> {
@@ -284,6 +292,7 @@ describe("E2BEvaluator (mocked adapter) and createEvaluator factory", () => {
             async run(_cmd, runOpts) {
               assert.equal(runOpts.cwd, "/workspace");
               assert.ok(runOpts.timeoutMs <= MAX_EVALUATION_TIMEOUT_MS);
+              runTimeoutCalls.push(runOpts.timeoutMs);
 
               if (mode === "pass") {
                 return { exitCode: 0, stdout: "ok", stderr: "" };
@@ -291,12 +300,36 @@ describe("E2BEvaluator (mocked adapter) and createEvaluator factory", () => {
               if (mode === "fail") {
                 return { exitCode: 2, stdout: "out", stderr: "boom" };
               }
+              if (mode === "commandExitError") {
+                const err = new Error("exit status 3: request timed out") as Error & {
+                  exitCode: number;
+                  stdout: string;
+                  stderr: string;
+                };
+                err.name = "CommandExitError";
+                err.exitCode = 3;
+                err.stdout = "cmd-stdout\n";
+                err.stderr = "cmd-stderr";
+                throw err;
+              }
               if (mode === "egress") {
                 return {
                   exitCode: 1,
                   stdout: "",
                   stderr: "ENETUNREACH: outbound network disabled",
                 };
+              }
+              if (mode === "notRunning") {
+                const err = new Error(
+                  "[unavailable] the connection to sandbox sbx-123 ended before the stream completed: The sandbox was killed or reached its end of life while the request was in flight.",
+                );
+                err.name = "SandboxNotRunningError";
+                throw err;
+              }
+              if (mode === "abort") {
+                const err = new Error("The operation was aborted");
+                err.name = "AbortError";
+                throw err;
               }
               const err = new Error("Command timed out") as Error & {
                 stdout: string;
@@ -318,28 +351,59 @@ describe("E2BEvaluator (mocked adapter) and createEvaluator factory", () => {
       client: mockClient,
     });
 
-    // Pass — request 60s and verify clamped to 30s hard cap.
+    // Pass — request 60s and verify command timeout clamped to 30s hard cap,
+    // while microVM lifetime gets >= 60s / timeoutMs + 30s headroom.
     const passRes = await evaluator.evaluate(makeFixture({ timeoutMs: 60_000 }));
     assert.equal(passRes.exitCode, 0);
     assert.equal(passRes.reason, "EXIT_ZERO");
     assert.equal(createCalls[0]?.allowInternetAccess, false);
-    assert.equal(createCalls[0]?.timeoutMs, MAX_EVALUATION_TIMEOUT_MS);
+    assert.equal(
+      createCalls[0]?.timeoutMs,
+      Math.max(60_000, MAX_EVALUATION_TIMEOUT_MS + 30_000),
+    );
+    assert.equal(runTimeoutCalls[0], MAX_EVALUATION_TIMEOUT_MS);
     assert.ok(writtenFiles.has("/workspace/math.js"));
     assert.ok(writtenFiles.has("/workspace/math.test.js"));
 
-    // Fail.
+    // Fail — verify 5s command timeout keeps >= 60s microVM lifetime headroom.
     mode = "fail";
     const failRes = await evaluator.evaluate(makeFixture({ timeoutMs: 5_000 }));
     assert.equal(failRes.exitCode, 2);
     assert.equal(failRes.reason, "EXIT_NONZERO");
     assert.match(failRes.output, /out\nboom/);
+    assert.equal(createCalls[1]?.timeoutMs, 60_000);
+    assert.equal(runTimeoutCalls[1], 5_000);
 
-    // Timeout.
+    // CommandExitError (e2b v2 non-zero exit) — even if message mentions "timed out".
+    mode = "commandExitError";
+    const cmdErrRes = await evaluator.evaluate(makeFixture({ timeoutMs: 5_000 }));
+    assert.equal(cmdErrRes.exitCode, 3);
+    assert.equal(cmdErrRes.timedOut, false);
+    assert.equal(cmdErrRes.reason, "EXIT_NONZERO");
+    assert.equal(cmdErrRes.output, "cmd-stdout\ncmd-stderr");
+
+    // TimeoutError.
     mode = "timeout";
     const timeoutRes = await evaluator.evaluate(makeFixture({ timeoutMs: 5_000 }));
     assert.equal(timeoutRes.timedOut, true);
     assert.equal(timeoutRes.reason, "TIMEOUT");
     assert.match(timeoutRes.output, /partial-e2b-output/);
+
+    // SandboxNotRunningError (killed / end of life mid-flight).
+    mode = "notRunning";
+    const notRunningRes = await evaluator.evaluate(
+      makeFixture({ timeoutMs: 5_000 }),
+    );
+    assert.equal(notRunningRes.timedOut, true);
+    assert.equal(notRunningRes.reason, "TIMEOUT");
+    assert.match(notRunningRes.output, /end of life|killed/i);
+
+    // AbortError.
+    mode = "abort";
+    const abortRes = await evaluator.evaluate(makeFixture({ timeoutMs: 5_000 }));
+    assert.equal(abortRes.timedOut, true);
+    assert.equal(abortRes.reason, "TIMEOUT");
+    assert.match(abortRes.output, /aborted/i);
 
     // Outbound network egress blocked.
     mode = "egress";
@@ -352,8 +416,8 @@ describe("E2BEvaluator (mocked adapter) and createEvaluator factory", () => {
     assert.equal(egressRes.reason, "EXIT_NONZERO");
     assert.match(egressRes.output, /ENETUNREACH|network/i);
 
-    assert.equal(createCalls.length, 4);
-    assert.equal(killCount, 4);
+    assert.equal(createCalls.length, 7);
+    assert.equal(killCount, 7);
   });
 
   it("materializeFiles keeps workspace identical across evaluators", () => {
