@@ -16,6 +16,8 @@
     "demo:buyer": "tsx scripts/demo-buyer.ts",
     "demo:seller": "tsx scripts/demo-seller.ts",
     "dashboard:dev": "pnpm --filter @realm/dashboard run dev",
+    "worker:dev": "node --env-file-if-exists=.env apps/seller-worker/dist/main.js",
+    "worker:once": "node --env-file-if-exists=.env apps/seller-worker/dist/main.js --once",
     "db:generate": "pnpm --filter @realm/domain run db:generate",
     "db:push": "pnpm --filter @realm/domain run db:push",
     "db:migrate": "pnpm --filter @realm/domain run db:migrate"

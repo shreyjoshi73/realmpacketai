@@ -118,6 +118,34 @@ function extractApiKey(rawArgs: unknown, defaultApiKey?: string): string {
   throw new AuthenticationError("Invalid or missing API key");
 }
 
+function parseSnapshotEnvelope(raw: string): {
+  patch: string;
+  testFiles: string[];
+} {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      "patch" in parsed &&
+      typeof (parsed as { patch?: unknown }).patch === "string" &&
+      "testFiles" in parsed &&
+      Array.isArray((parsed as { testFiles?: unknown }).testFiles) &&
+      (parsed as { testFiles: unknown[] }).testFiles.every(
+        (item) => typeof item === "string",
+      )
+    ) {
+      return {
+        patch: (parsed as { patch: string }).patch,
+        testFiles: (parsed as { testFiles: string[] }).testFiles,
+      };
+    }
+  } catch {
+    // Fall through to treat raw snapshot text directly.
+  }
+  return { patch: raw, testFiles: [] };
+}
+
 function tryGetPublicKeyPem(): string | undefined {
   try {
     return getPublicVerificationKeyPem();
@@ -168,16 +196,22 @@ async function handleToolCall(
       parseStrict(listOpenBountiesArgsSchema, rawArgs);
       const bounties = await listOpenBounties(deps.prisma);
       return {
-        bounties: bounties.map((b) => ({
-          id: b.id,
-          buyerId: b.buyerId,
-          title: b.title,
-          repositoryUrl: b.repositoryUrl,
-          reward: b.reward,
-          maxAttempts: b.maxAttempts,
-          state: b.state,
-          createdAt: b.createdAt,
-        })),
+        bounties: bounties.map((b) => {
+          const snapshot = parseSnapshotEnvelope(b.repositorySnapshot);
+          return {
+            id: b.id,
+            buyerId: b.buyerId,
+            title: b.title,
+            repositoryUrl: b.repositoryUrl,
+            testCommand: b.testCommand,
+            patch: snapshot.patch,
+            testFiles: snapshot.testFiles,
+            reward: b.reward,
+            maxAttempts: b.maxAttempts,
+            state: b.state,
+            createdAt: b.createdAt,
+          };
+        }),
       };
     }
 

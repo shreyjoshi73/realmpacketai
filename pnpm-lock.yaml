@@ -238,6 +238,22 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
+  apps/seller-worker:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.3
+        version: 1.32.3(zod@3.25.76)
+    devDependencies:
+      '@realm/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
   packages/domain:
     dependencies:
       '@prisma/client':

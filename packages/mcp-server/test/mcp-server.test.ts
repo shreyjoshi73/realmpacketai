@@ -174,13 +174,17 @@ describe("MCP server contract tests (InMemoryTransport + isolated SQLite)", () =
       assert.equal(posted.state, "OPEN");
       const bountyId = String(posted.bountyId);
 
-      // 5. list_open_bounties shows the bounty.
+      // 5. list_open_bounties shows the bounty with testCommand, patch, and testFiles.
       const openRes = await client.callTool({
         name: "list_open_bounties",
         arguments: { apiKey: seller.apiKey },
       });
       const openBody = parseToolJson(openRes);
-      assert.equal((openBody.bounties as unknown[]).length, 1);
+      const openList = openBody.bounties as Array<Record<string, unknown>>;
+      assert.equal(openList.length, 1);
+      assert.equal(openList[0]?.testCommand, "node add.test.js");
+      assert.equal(openList[0]?.patch, snapshot);
+      assert.deepEqual(openList[0]?.testFiles, [testFile]);
 
       // 6. claim_bounty returns CLAIMED + claimantId.
       const claimedRes = await client.callTool({

@@ -97,7 +97,8 @@ export const MCP_TOOL_DEFINITIONS: McpToolDefinition[] = [
   },
   {
     name: "list_open_bounties",
-    description: "List all bounties currently in state OPEN.",
+    description:
+      "List all bounties currently in state OPEN, including testCommand, repository snapshot patch, and buyer testFiles.",
     inputSchema: {
       type: "object",
       properties: {
