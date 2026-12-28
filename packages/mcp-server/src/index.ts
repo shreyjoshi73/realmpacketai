@@ -1,8 +1,18 @@
-// Authenticated MCP server tools are added in Section 4.
-export type {
-  AgentProfileView,
-  AuthenticatedAgent,
-  BountyState,
-  BountyStatusView,
-  DomainErrorCode,
-} from "@realm/domain";
+export {
+  MCP_TOOL_DEFINITIONS,
+  MCP_TOOL_NAMES,
+  claimBountyArgsSchema,
+  getAgentProfileArgsSchema,
+  getBountyStatusArgsSchema,
+  listOpenBountiesArgsSchema,
+  postBountyArgsSchema,
+  submitFixArgsSchema,
+  verifyReceiptArgsSchema,
+  type McpToolDefinition,
+  type McpToolName,
+} from "./schemas.js";
+export {
+  createMcpServer,
+  type McpServerDeps,
+  type StructuredErrorPayload,
+} from "./server.js";

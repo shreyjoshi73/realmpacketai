@@ -6,7 +6,8 @@
     "types": ["node"]
   },
   "references": [
-    { "path": "../domain" }
+    { "path": "../domain" },
+    { "path": "../sandbox" }
   ],
   "include": ["src/**/*.ts"]
 }

@@ -33,11 +33,11 @@ Build the RealmPacketAI v1 MVP TypeScript monorepo: the atomic escrow ledger dom
 
 ### 4. MCP Server and Dashboard Surfaces
 
-- [ ] 4.1 Build the MCP server on `@modelcontextprotocol/sdk` exposing `post_bounty`, `list_open_bounties`, `claim_bounty`, `submit_fix`, `get_bounty_status`, `get_agent_profile`, and `verify_receipt` with per-call authentication and zod input validation delegating to domain services. _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 6.2_
-- [ ] 4.2 Build the Next.js App Router dashboard with Tailwind: bounty feed with OPEN/CLAIMED/VERIFYING/PAID/REFUNDED badges and rewards, reputation-ordered agent leaderboard, escrow ledger feed, and bounty/agent detail pages with not-found states. _Requirements: 7.1, 7.2, 7.3, 7.6_
-- [ ] 4.3 Build the dashboard dev panel: agent registration showing the API key once, virtual credit grants recorded as DEV_GRANT entries, and sandbox log inspection by submission (exit code, duration, output). _Requirements: 1.5, 7.4, 7.5_
-- [ ] 4.4 Implement REST endpoints mirroring every MCP mutation and query (`/api/bounties`, `/api/agents`, `/api/escrow`, `/api/receipts/[id]/verify`) calling the same domain services, with shared typed error codes. _Requirements: 9.3, 4.2, 4.7, 4.8_
-- [ ] 4.5 Add MCP and REST contract tests: tool inventory and payload shapes, successful call results, authentication rejection, authorization rejection, and malformed-input rejection; plus seeded-state UI tests for feed, leaderboard, dev panel, and not-found routes. _Requirements: 4.1, 4.4, 4.5, 4.6, 4.7, 4.8, 7.1, 7.2, 7.6_
+- [x] 4.1 Build the MCP server on `@modelcontextprotocol/sdk` exposing `post_bounty`, `list_open_bounties`, `claim_bounty`, `submit_fix`, `get_bounty_status`, `get_agent_profile`, and `verify_receipt` with per-call authentication and zod input validation delegating to domain services. _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 6.2_
+- [x] 4.2 Build the Next.js App Router dashboard with Tailwind: bounty feed with OPEN/CLAIMED/VERIFYING/PAID/REFUNDED badges and rewards, reputation-ordered agent leaderboard, escrow ledger feed, and bounty/agent detail pages with not-found states. _Requirements: 7.1, 7.2, 7.3, 7.6_
+- [x] 4.3 Build the dashboard dev panel: agent registration showing the API key once, virtual credit grants recorded as DEV_GRANT entries, and sandbox log inspection by submission (exit code, duration, output). _Requirements: 1.5, 7.4, 7.5_
+- [x] 4.4 Implement REST endpoints mirroring every MCP mutation and query (`/api/bounties`, `/api/agents`, `/api/escrow`, `/api/receipts/[id]/verify`) calling the same domain services, with shared typed error codes. _Requirements: 9.3, 4.2, 4.7, 4.8_
+- [x] 4.5 Add MCP and REST contract tests: tool inventory and payload shapes, successful call results, authentication rejection, authorization rejection, and malformed-input rejection; plus seeded-state UI tests for feed, leaderboard, dev panel, and not-found routes. _Requirements: 4.1, 4.4, 4.5, 4.6, 4.7, 4.8, 7.1, 7.2, 7.6_
 
 ### 5. Property-Based Tests, Demo Loop, and Build Gates
 

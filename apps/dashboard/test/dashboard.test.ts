@@ -1,0 +1,410 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, it } from "node:test";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DASHBOARD_ROOT = path.resolve(__dirname, "..");
+const DOMAIN_ROOT = path.resolve(DASHBOARD_ROOT, "..", "..", "packages", "domain");
+const SCHEMA_PATH = path.join(DOMAIN_ROOT, "prisma", "schema.prisma");
+const require = createRequire(import.meta.url);
+
+function resolveBinEntrypoint(pkg: string, relEntry: string, fromDir: string): string {
+  const pkgJsonPath = require.resolve(`${pkg}/package.json`, { paths: [fromDir] });
+  return path.join(path.dirname(pkgJsonPath), relEntry);
+}
+
+async function getFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = createServer();
+    srv.listen(0, "127.0.0.1", () => {
+      const addr = srv.address();
+      if (addr && typeof addr === "object") {
+        const port = addr.port;
+        srv.close(() => resolve(port));
+      } else {
+        srv.close(() => reject(new Error("Failed to allocate free port")));
+      }
+    });
+    srv.on("error", reject);
+  });
+}
+
+async function waitForServer(baseUrl: string, timeoutMs = 20_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${baseUrl}/api/escrow`);
+      if (res.ok) {
+        return;
+      }
+    } catch {
+      // Server still booting.
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`Dashboard server did not become ready at ${baseUrl}`);
+}
+
+async function stopProcess(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null) {
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        // Ignore already dead process.
+      }
+      resolve();
+    }, 3_000);
+    child.once("close", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    try {
+      child.kill("SIGTERM");
+    } catch {
+      clearTimeout(timer);
+      resolve();
+    }
+  });
+}
+
+describe("Next.js Dashboard SSR & REST API contract tests", () => {
+  it("serves REST API parity, rejects bad auth/authz/input, renders seeded UI pages, and returns 404 for unknown IDs", async () => {
+    const tempDir = mkdtempSync(path.join(tmpdir(), "realm-dashboard-test-"));
+    const dbPath = path.join(tempDir, "test.db");
+    const databaseUrl = `file:${dbPath}`;
+
+    execFileSync(
+      process.execPath,
+      [
+        resolveBinEntrypoint("prisma", "build/index.js", DOMAIN_ROOT),
+        "db",
+        "push",
+        "--skip-generate",
+        "--accept-data-loss",
+        "--schema",
+        SCHEMA_PATH,
+      ],
+      {
+        cwd: DOMAIN_ROOT,
+        env: { ...process.env, DATABASE_URL: databaseUrl },
+        stdio: "pipe",
+      },
+    );
+
+    const { privateKey } = generateKeyPairSync("ed25519");
+    const privateKeyPem = privateKey
+      .export({ type: "pkcs8", format: "pem" })
+      .toString();
+
+    const port = await getFreePort();
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const nextBin = resolveBinEntrypoint("next", "dist/bin/next", DASHBOARD_ROOT);
+
+    const server = spawn(
+      process.execPath,
+      [nextBin, "start", "-H", "127.0.0.1", "-p", String(port)],
+      {
+        cwd: DASHBOARD_ROOT,
+        env: {
+          ...process.env,
+          DATABASE_URL: databaseUrl,
+          RECEIPT_SIGNING_PRIVATE_KEY: privateKeyPem,
+          SANDBOX_DRIVER: "local",
+          NODE_ENV: "production",
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+
+    let stderrLog = "";
+    server.stderr?.on("data", (chunk: Buffer) => {
+      stderrLog += chunk.toString("utf8");
+    });
+
+    try {
+      await waitForServer(baseUrl);
+
+      // 1. Register buyer, seller, and intruder via REST /api/agents.
+      const regBuyerRes = await fetch(`${baseUrl}/api/agents`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "web-buyer", role: "BUYER", spendCap: 500 }),
+      });
+      assert.equal(regBuyerRes.status, 201);
+      const buyerReg = (await regBuyerRes.json()) as {
+        agent: { id: string; name: string };
+        apiKey: string;
+      };
+      assert.ok(buyerReg.apiKey.startsWith("rp_"));
+      assert.equal("apiKeyHash" in buyerReg.agent, false);
+
+      const regSellerRes = await fetch(`${baseUrl}/api/agents`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "web-seller", role: "SELLER" }),
+      });
+      assert.equal(regSellerRes.status, 201);
+      const sellerReg = (await regSellerRes.json()) as {
+        agent: { id: string };
+        apiKey: string;
+      };
+
+      const regIntruderRes = await fetch(`${baseUrl}/api/agents`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "web-intruder", role: "SELLER" }),
+      });
+      assert.equal(regIntruderRes.status, 201);
+      const intruderReg = (await regIntruderRes.json()) as {
+        agent: { id: string };
+        apiKey: string;
+      };
+
+      // 2. Grant dev credits via /api/agents/[id]/grant -> DEV_GRANT.
+      const grantRes = await fetch(`${baseUrl}/api/agents/${buyerReg.agent.id}/grant`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ amount: 400 }),
+      });
+      assert.equal(grantRes.status, 200);
+      const grantBody = (await grantRes.json()) as { agent: { balance: number } };
+      assert.equal(grantBody.agent.balance, 400);
+
+      // 3. Reject unauthenticated & malformed bounty requests.
+      const unauthRes = await fetch(`${baseUrl}/api/bounties`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "No key",
+          repositoryUrl: "https://example.com/r",
+          testCommand: "node test.js",
+          reward: 100,
+        }),
+      });
+      assert.equal(unauthRes.status, 401);
+      const unauthBody = (await unauthRes.json()) as { error: { code: string } };
+      assert.equal(unauthBody.error.code, "UNAUTHENTICATED");
+
+      const badInputRes = await fetch(`${baseUrl}/api/bounties`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${buyerReg.apiKey}`,
+        },
+        body: JSON.stringify({
+          title: "Bad reward",
+          repositoryUrl: "https://example.com/r",
+          testCommand: "node test.js",
+          reward: -10,
+        }),
+      });
+      assert.equal(badInputRes.status, 400);
+      const badInputBody = (await badInputRes.json()) as { error: { code: string } };
+      assert.equal(badInputBody.error.code, "VALIDATION_ERROR");
+
+      // 4. Post a real runnable bounty via REST.
+      const snapshot = JSON.stringify({
+        "package.json": JSON.stringify({ name: "web-fix", type: "module" }),
+        "calc.js": "export const mul = (a, b) => a + b;\n",
+      });
+      const testFile = JSON.stringify({
+        path: "calc.test.js",
+        content:
+          'import assert from "node:assert/strict";\nimport { mul } from "./calc.js";\nassert.equal(mul(3, 4), 12);\nconsole.log("calc-ok");\n',
+      });
+
+      const postRes = await fetch(`${baseUrl}/api/bounties`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${buyerReg.apiKey}`,
+        },
+        body: JSON.stringify({
+          title: "Fix multiply bug",
+          repositoryUrl: "https://example.com/calc",
+          testCommand: "node calc.test.js",
+          testFiles: [testFile],
+          patch: snapshot,
+          reward: 150,
+          maxAttempts: 2,
+        }),
+      });
+      assert.equal(postRes.status, 201);
+      const posted = (await postRes.json()) as { bountyId: string; state: string };
+      assert.equal(posted.state, "OPEN");
+
+      // 5. Claim, reject non-claimant submit (403), then submit passing fix -> PAID.
+      const claimRes = await fetch(`${baseUrl}/api/bounties/${posted.bountyId}/claim`, {
+        method: "POST",
+        headers: { "x-api-key": sellerReg.apiKey },
+      });
+      assert.equal(claimRes.status, 200);
+      const claimBody = (await claimRes.json()) as { state: string; claimantId: string };
+      assert.equal(claimBody.state, "CLAIMED");
+      assert.equal(claimBody.claimantId, sellerReg.agent.id);
+
+      const intrudeRes = await fetch(`${baseUrl}/api/bounties/${posted.bountyId}/submit`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${intruderReg.apiKey}`,
+        },
+        body: JSON.stringify({
+          fixPatch: JSON.stringify({ "calc.js": "export const mul = (a, b) => a * b;\n" }),
+        }),
+      });
+      assert.equal(intrudeRes.status, 403);
+      const intrudeBody = (await intrudeRes.json()) as { error: { code: string } };
+      assert.equal(intrudeBody.error.code, "NOT_BOUNTY_CLAIMANT");
+
+      const submitRes = await fetch(`${baseUrl}/api/bounties/${posted.bountyId}/submit`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${sellerReg.apiKey}`,
+        },
+        body: JSON.stringify({
+          fixPatch: JSON.stringify({ "calc.js": "export const mul = (a, b) => a * b;\n" }),
+        }),
+      });
+      assert.equal(submitRes.status, 200);
+      const submitBody = (await submitRes.json()) as {
+        state: string;
+        receipt: { id: string; kind: string };
+      };
+      assert.equal(submitBody.state, "PAID");
+      assert.equal(submitBody.receipt.kind, "PAID");
+
+      // 6. Verify receipt, /api/agents/me, /api/escrow, /api/eval-logs (zero key leakage!).
+      const verifyRes = await fetch(
+        `${baseUrl}/api/receipts/${submitBody.receipt.id}/verify`,
+      );
+      assert.equal(verifyRes.status, 200);
+      const verifyText = await verifyRes.text();
+      assert.equal(verifyText.includes("BEGIN PRIVATE KEY"), false);
+      const verifyBody = JSON.parse(verifyText) as { valid: boolean };
+      assert.equal(verifyBody.valid, true);
+
+      const meRes = await fetch(`${baseUrl}/api/agents/me`, {
+        headers: { authorization: `Bearer ${sellerReg.apiKey}` },
+      });
+      assert.equal(meRes.status, 200);
+      const meText = await meRes.text();
+      assert.equal(meText.includes("apiKeyHash"), false);
+      assert.equal(meText.includes(sellerReg.apiKey), false);
+      const meBody = JSON.parse(meText) as { balance: number; reputation: number };
+      assert.equal(meBody.balance, 150);
+      assert.equal(meBody.reputation, 1);
+
+      const escrowRes = await fetch(`${baseUrl}/api/escrow`);
+      assert.equal(escrowRes.status, 200);
+      const escrowBody = (await escrowRes.json()) as {
+        summary: { conserved: boolean; totalDevGrants: number };
+        entries: Array<{ kind: string }>;
+      };
+      assert.equal(escrowBody.summary.conserved, true);
+      assert.equal(escrowBody.summary.totalDevGrants, 400);
+      assert.ok(escrowBody.entries.some((e) => e.kind === "DEV_GRANT"));
+      assert.ok(escrowBody.entries.some((e) => e.kind === "ESCROW_LOCK"));
+      assert.ok(escrowBody.entries.some((e) => e.kind === "ESCROW_RELEASE"));
+
+      const logsRes = await fetch(`${baseUrl}/api/eval-logs`);
+      assert.equal(logsRes.status, 200);
+      const logsBody = (await logsRes.json()) as {
+        logs: Array<{ exitCode: number; reason: string; output: string }>;
+      };
+      assert.equal(logsBody.logs.length, 1);
+      assert.equal(logsBody.logs[0]?.exitCode, 0);
+      assert.equal(logsBody.logs[0]?.reason, "EXIT_ZERO");
+      assert.match(logsBody.logs[0]?.output ?? "", /calc-ok/);
+
+      // 7. Also verify cancel endpoint on an unclaimed OPEN bounty.
+      const openPostRes = await fetch(`${baseUrl}/api/bounties`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${buyerReg.apiKey}`,
+        },
+        body: JSON.stringify({
+          title: "Cancel me",
+          repositoryUrl: "https://example.com/cancel",
+          testCommand: "node test.js",
+          reward: 50,
+        }),
+      });
+      const openPosted = (await openPostRes.json()) as { bountyId: string };
+      const cancelRes = await fetch(`${baseUrl}/api/bounties/${openPosted.bountyId}/cancel`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${buyerReg.apiKey}` },
+      });
+      assert.equal(cancelRes.status, 200);
+      const cancelBody = (await cancelRes.json()) as { state: string };
+      assert.equal(cancelBody.state, "REFUNDED");
+
+      // 8. Verify SSR HTML pages render seeded data without leaking secrets.
+      const homeHtml = await (await fetch(`${baseUrl}/`)).text();
+      assert.match(homeHtml, /Fix multiply bug/);
+      assert.match(homeHtml, /PAID/);
+      assert.match(homeHtml, /REFUNDED/);
+      assert.equal(homeHtml.includes(buyerReg.apiKey), false);
+      assert.equal(homeHtml.includes("BEGIN PRIVATE KEY"), false);
+
+      const agentsHtml = await (await fetch(`${baseUrl}/agents`)).text();
+      const sellerIdx = agentsHtml.indexOf("web-seller");
+      const buyerIdx = agentsHtml.indexOf("web-buyer");
+      assert.ok(sellerIdx > -1 && buyerIdx > -1);
+      // Reputation leaderboard ordering: web-seller (rep 1) appears before web-buyer (rep 0).
+      assert.ok(sellerIdx < buyerIdx);
+      assert.equal(agentsHtml.includes("apiKeyHash"), false);
+
+      const escrowHtml = await (await fetch(`${baseUrl}/escrow`)).text();
+      assert.match(escrowHtml, /DEV_GRANT/);
+      assert.match(escrowHtml, /CONSERVED/);
+
+      const devHtml = await (await fetch(`${baseUrl}/dev`)).text();
+      assert.match(devHtml, /Register Agent/);
+      assert.match(devHtml, /Grant Virtual Credits/);
+      assert.match(devHtml, /calc-ok/);
+
+      const bountyDetailRes = await fetch(`${baseUrl}/bounties/${posted.bountyId}`);
+      assert.equal(bountyDetailRes.status, 200);
+      const bountyDetailHtml = await bountyDetailRes.text();
+      assert.match(bountyDetailHtml, /SIGNATURE VALID/);
+      assert.equal(bountyDetailHtml.includes("BEGIN PRIVATE KEY"), false);
+
+      const agentDetailRes = await fetch(`${baseUrl}/agents/${sellerReg.agent.id}`);
+      assert.equal(agentDetailRes.status, 200);
+      assert.match(await agentDetailRes.text(), /web-seller/);
+
+      // 9. Verify 404 not-found states on unknown bounty and agent routes.
+      const missingBountyPage = await fetch(`${baseUrl}/bounties/unknown-id-123`);
+      assert.equal(missingBountyPage.status, 404);
+      assert.match(await missingBountyPage.text(), /Resource does not exist|404/);
+
+      const missingAgentPage = await fetch(`${baseUrl}/agents/unknown-id-123`);
+      assert.equal(missingAgentPage.status, 404);
+
+      const missingBountyApi = await fetch(`${baseUrl}/api/bounties/unknown-id-123`);
+      assert.equal(missingBountyApi.status, 404);
+      const missingAgentApi = await fetch(`${baseUrl}/api/agents/unknown-id-123`);
+      assert.equal(missingAgentApi.status, 404);
+    } finally {
+      await stopProcess(server);
+      if (stderrLog.trim().length > 0) {
+        process.stderr.write(stderrLog);
+      }
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+});
