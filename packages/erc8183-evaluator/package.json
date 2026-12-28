@@ -1,0 +1,35 @@
+{
+  "name": "@realm/erc8183-evaluator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test --test-concurrency=1 dist-test/test/*.test.js"
+  },
+  "dependencies": {
+    "@realm/domain": "workspace:*",
+    "@realm/sandbox": "workspace:*",
+    "viem": "^2.23.0"
+  },
+  "devDependencies": {
+    "@ethereumjs/block": "^10.0.0",
+    "@ethereumjs/common": "^10.0.0",
+    "@ethereumjs/tx": "^10.0.0",
+    "@ethereumjs/util": "^10.0.0",
+    "@ethereumjs/vm": "^10.0.0",
+    "@types/node": "^22.0.0",
+    "solc": "^0.8.28",
+    "typescript": "^5.7.0"
+  }
+}
