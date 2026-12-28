@@ -25,6 +25,7 @@ export {
   grantDevCredits,
   listOpenBounties,
   postBounty,
+  recordEvalLog,
   submitFix,
 } from "./ledger.js";
 export { PrismaClient, type Prisma } from "@prisma/client";

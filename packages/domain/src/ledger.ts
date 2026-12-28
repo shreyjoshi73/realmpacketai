@@ -749,3 +749,48 @@ export async function getAgentProfile(
 
   return toSafeAgent(agent);
 }
+
+/**
+ * Persists a normalized sandbox evaluation result to the EvalLog table for a
+ * submission. Intended as the domain callback passed to sandbox runners.
+ */
+export async function recordEvalLog(
+  prisma: PrismaClient,
+  submissionId: string,
+  result: EvaluationResult,
+  reasonOverride?: string,
+): Promise<{
+  id: string;
+  submissionId: string;
+  exitCode: number | null;
+  durationMs: number | null;
+  output: string | null;
+  reason: string | null;
+}> {
+  const validSubmissionId = assertNonEmptyString(submissionId, "submissionId");
+  const reason =
+    reasonOverride ??
+    result.reason ??
+    (result.timedOut
+      ? "TIMEOUT"
+      : result.exitCode === 0
+        ? "EXIT_ZERO"
+        : "EXIT_NONZERO");
+
+  return prisma.evalLog.upsert({
+    where: { submissionId: validSubmissionId },
+    create: {
+      submissionId: validSubmissionId,
+      exitCode: result.exitCode,
+      durationMs: result.durationMs,
+      output: result.output,
+      reason,
+    },
+    update: {
+      exitCode: result.exitCode,
+      durationMs: result.durationMs,
+      output: result.output,
+      reason,
+    },
+  });
+}

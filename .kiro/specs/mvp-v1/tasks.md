@@ -25,11 +25,11 @@ Build the RealmPacketAI v1 MVP TypeScript monorepo: the atomic escrow ledger dom
 
 ### 3. Sandbox Evaluator Package
 
-- [ ] 3.1 Define the `SandboxEvaluator` interface with normalized `EvaluationInput`/`EvaluationResult` (exit code, output, duration, timedOut, reason) consumed by domain settlement. _Requirements: 5.1_
-- [ ] 3.2 Implement the local test runner: child-process execution of the buyer's test command against the patched repository snapshot with the configured timeout and captured stdout/stderr. _Requirements: 5.2, 5.8_
-- [ ] 3.3 Implement the E2B microVM driver: fresh sandbox per evaluation, outbound network disabled, 30-second hard timeout, normalized result classification. _Requirements: 5.2, 5.3, 5.4_
-- [ ] 3.4 Implement the config-driven `createEvaluator` factory defaulting to the local runner when no E2B credentials are configured, and persist evaluation results to `EvalLog` rows via domain callbacks. _Requirements: 5.8, 7.4_
-- [ ] 3.5 Add sandbox tests: fixture projects for passing, failing, and hanging suites against the local runner asserting timeout and output capture; a credentials-gated E2B integration test asserting classification parity; an assertion that network egress fails inside the sandbox. _Requirements: 5.2, 5.3, 5.4_
+- [x] 3.1 Define the `SandboxEvaluator` interface with normalized `EvaluationInput`/`EvaluationResult` (exit code, output, duration, timedOut, reason) consumed by domain settlement. _Requirements: 5.1_
+- [x] 3.2 Implement the local test runner: child-process execution of the buyer's test command against the patched repository snapshot with the configured timeout and captured stdout/stderr. _Requirements: 5.2, 5.8_
+- [x] 3.3 Implement the E2B microVM driver: fresh sandbox per evaluation, outbound network disabled, 30-second hard timeout, normalized result classification. _Requirements: 5.2, 5.3, 5.4_
+- [x] 3.4 Implement the config-driven `createEvaluator` factory defaulting to the local runner when no E2B credentials are configured, and persist evaluation results to `EvalLog` rows via domain callbacks. _Requirements: 5.8, 7.4_
+- [x] 3.5 Add sandbox tests: fixture projects for passing, failing, and hanging suites against the local runner asserting timeout and output capture; a credentials-gated E2B integration test asserting classification parity; an assertion that network egress fails inside the sandbox. _Requirements: 5.2, 5.3, 5.4_
 
 ### 4. MCP Server and Dashboard Surfaces
 
