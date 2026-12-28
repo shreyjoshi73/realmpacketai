@@ -2,6 +2,7 @@
   "name": "realmpacketai",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=20"
@@ -9,13 +10,19 @@
   "scripts": {
     "build": "pnpm -r --if-present run build && pnpm exec tsc -p tsconfig.scripts.json --noEmit",
     "typecheck": "pnpm --filter @realm/domain run build && pnpm -r --if-present run typecheck && pnpm exec tsc -p tsconfig.scripts.json --noEmit",
-    "test": "pnpm -r --if-present run test",
+    "test": "pnpm -r --if-present run test && pnpm exec tsx --test scripts/demo-integration.test.ts",
+    "demo": "tsx scripts/demo-runner.ts",
+    "demo:failing": "tsx scripts/demo-runner.ts --failing",
+    "demo:buyer": "tsx scripts/demo-buyer.ts",
+    "demo:seller": "tsx scripts/demo-seller.ts",
+    "dashboard:dev": "pnpm --filter @realm/dashboard run dev",
     "db:generate": "pnpm --filter @realm/domain run db:generate",
     "db:push": "pnpm --filter @realm/domain run db:push",
     "db:migrate": "pnpm --filter @realm/domain run db:migrate"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.0"
   }
 }

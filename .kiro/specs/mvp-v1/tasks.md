@@ -41,17 +41,17 @@ Build the RealmPacketAI v1 MVP TypeScript monorepo: the atomic escrow ledger dom
 
 ### 5. Property-Based Tests, Demo Loop, and Build Gates
 
-- [ ] 5.1 Add `fast-check` property test for credit conservation: randomized operation sequences against a reference model asserting balance-plus-active-hold totals and one immutable attributable ledger entry per movement, ≥100 iterations. _Requirements: 2.3, 2.4, 2.5_ (Property 1)
-- [ ] 5.2 Add property test for rejection invariance: generated failing requests (insufficient funds/cap, invalid-state claims and submissions, unknown keys, malformed tool input) leave the database byte-identical, ≥100 iterations. _Requirements: 1.3, 2.2, 3.3, 3.6, 4.3, 4.6_ (Property 2)
-- [ ] 5.3 Add property test for authentication round-trip and collision safety: generated keys authenticate to exactly their agent, distinct keys fail, and plaintext never appears in stored fields. _Requirements: 1.1, 1.2, 1.4_ (Property 3)
-- [ ] 5.4 Add property test for lifecycle monotonicity and terminal immutability: allowed transitions only, single claimant per bounty, and immutable PAID/REFUNDED bounties under any subsequent generated operations. _Requirements: 3.1, 3.2, 3.4, 3.7_ (Property 4)
-- [ ] 5.5 Add property test for receipt signing round-trip and tamper detection with strictly increasing sequence numbers. _Requirements: 6.1, 6.2, 6.3_ (Property 5)
-- [ ] 5.6 Add property test for evaluator outcome equivalence across local runner and E2B driver over generated fixture families (pass/fail/hang). _Requirements: 5.1, 5.2, 5.3_ (Property 6)
-- [ ] 5.7 Write `scripts/demo-buyer.ts`: register/load buyer, post a bounty whose tests fail on original code, print bounty id and locked escrow. _Requirements: 8.1_
-- [ ] 5.8 Write `scripts/demo-seller.ts`: register/load seller, claim the bounty, submit the passing fix; include `DEMO_MODE=failing` variant submitting the original code. _Requirements: 8.2, 8.5_
-- [ ] 5.9 Add the root demo command that starts the SQLite database with migrations, boots the dashboard/API and MCP server in order, runs both scripts, and asserts the OPEN→CLAIMED→VERIFYING→PAID loop with escrow release, reputation increment, and a verified receipt. _Requirements: 8.3, 8.4_
-- [ ] 5.10 Add integration tests for both demo paths (happy PAID loop and failing REFUNDED loop) and wire the root build/type-check gate as the final smoke check across all packages. _Requirements: 8.3, 8.5, 9.4_
-- [ ]* 5.11 Add a short README documenting local setup, evaluator configuration (local vs E2B), demo commands, and the Postgres retarget path. _Requirements: 9.2_
+- [x] 5.1 Add `fast-check` property test for credit conservation: randomized operation sequences against a reference model asserting balance-plus-active-hold totals and one immutable attributable ledger entry per movement, ≥100 iterations. _Requirements: 2.3, 2.4, 2.5_ (Property 1)
+- [x] 5.2 Add property test for rejection invariance: generated failing requests (insufficient funds/cap, invalid-state claims and submissions, unknown keys, malformed tool input) leave the database byte-identical, ≥100 iterations. _Requirements: 1.3, 2.2, 3.3, 3.6, 4.3, 4.6_ (Property 2)
+- [x] 5.3 Add property test for authentication round-trip and collision safety: generated keys authenticate to exactly their agent, distinct keys fail, and plaintext never appears in stored fields. _Requirements: 1.1, 1.2, 1.4_ (Property 3)
+- [x] 5.4 Add property test for lifecycle monotonicity and terminal immutability: allowed transitions only, single claimant per bounty, and immutable PAID/REFUNDED bounties under any subsequent generated operations. _Requirements: 3.1, 3.2, 3.4, 3.7_ (Property 4)
+- [x] 5.5 Add property test for receipt signing round-trip and tamper detection with strictly increasing sequence numbers. _Requirements: 6.1, 6.2, 6.3_ (Property 5)
+- [x] 5.6 Add property test for evaluator outcome equivalence across local runner and E2B driver over generated fixture families (pass/fail/hang). _Requirements: 5.1, 5.2, 5.3_ (Property 6)
+- [x] 5.7 Write `scripts/demo-buyer.ts`: register/load buyer, post a bounty whose tests fail on original code, print bounty id and locked escrow. _Requirements: 8.1_
+- [x] 5.8 Write `scripts/demo-seller.ts`: register/load seller, claim the bounty, submit the passing fix; include `DEMO_MODE=failing` variant submitting the original code. _Requirements: 8.2, 8.5_
+- [x] 5.9 Add the root demo command that starts the SQLite database with migrations, boots the dashboard/API and MCP server in order, runs both scripts, and asserts the OPEN→CLAIMED→VERIFYING→PAID loop with escrow release, reputation increment, and a verified receipt. _Requirements: 8.3, 8.4_
+- [x] 5.10 Add integration tests for both demo paths (happy PAID loop and failing REFUNDED loop) and wire the root build/type-check gate as the final smoke check across all packages. _Requirements: 8.3, 8.5, 9.4_
+- [x]* 5.11 Add a short README documenting local setup, evaluator configuration (local vs E2B), demo commands, and the Postgres retarget path. _Requirements: 9.2_
 
 ## Notes
 

@@ -154,3 +154,18 @@ export async function snapshotDbState(prisma: PrismaClient): Promise<string> {
     logs,
   });
 }
+
+/**
+ * Clears all ledger rows in foreign-key-safe order so property tests can run
+ * 100+ isolated iterations rapidly on a single temp SQLite file.
+ */
+export async function resetDbTables(prisma: PrismaClient): Promise<void> {
+  await prisma.evalLog.deleteMany();
+  await prisma.submission.deleteMany();
+  await prisma.receipt.deleteMany();
+  await prisma.ledgerEntry.deleteMany();
+  await prisma.escrowHold.deleteMany();
+  await prisma.claim.deleteMany();
+  await prisma.bounty.deleteMany();
+  await prisma.agent.deleteMany();
+}
