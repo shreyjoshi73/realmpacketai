@@ -4,11 +4,13 @@ export type DomainErrorCode =
   | "INSUFFICIENT_BALANCE_OR_CAP"
   | "INVALID_BOUNTY_STATE"
   | "NOT_BOUNTY_CLAIMANT"
+  | "NOT_BOUNTY_OWNER"
   | "BOUNTY_NOT_FOUND"
   | "AGENT_NOT_FOUND"
   | "RECEIPT_NOT_FOUND"
   | "MAX_ATTEMPTS_EXCEEDED"
-  | "BOUNTY_ALREADY_CLAIMED";
+  | "BOUNTY_ALREADY_CLAIMED"
+  | "SIGNING_KEY_ERROR";
 
 export interface DomainErrorOptions {
   details?: Record<string, unknown>;
@@ -69,6 +71,24 @@ export class NotBountyClaimantError extends DomainError {
     options?: DomainErrorOptions,
   ) {
     super("NOT_BOUNTY_CLAIMANT", message, 403, options);
+  }
+}
+
+export class NotBountyOwnerError extends DomainError {
+  constructor(
+    message = "Only the bounty buyer may cancel this bounty",
+    options?: DomainErrorOptions,
+  ) {
+    super("NOT_BOUNTY_OWNER", message, 403, options);
+  }
+}
+
+export class SigningKeyError extends DomainError {
+  constructor(
+    message = "Receipt signing key is missing or invalid",
+    options?: DomainErrorOptions,
+  ) {
+    super("SIGNING_KEY_ERROR", message, 500, options);
   }
 }
 

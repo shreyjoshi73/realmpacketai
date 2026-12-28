@@ -111,3 +111,75 @@ export interface AgentProfileView {
   reputation: number;
   createdAt: Date;
 }
+
+export type SafeAgent = AgentProfileView;
+
+export interface RegisterAgentOptions {
+  spendCap?: number;
+  apiKey?: string;
+}
+
+export interface RegisterAgentResult {
+  agent: SafeAgent;
+  apiKey: string;
+}
+
+export interface ReceiptPayload {
+  amount: number;
+  bountyId: string;
+  buyerId: string;
+  kind: ReceiptKind;
+  sellerId: string | null;
+  sequence: number;
+}
+
+export interface VerifyReceiptResult {
+  valid: boolean;
+  receiptId: string;
+  kind: ReceiptKind;
+  sequence: number;
+  amount: number;
+  buyerId: string;
+  sellerId: string | null;
+}
+
+export interface SandboxEvaluatorLike {
+  evaluate(input: EvaluationInput): Promise<EvaluationResult>;
+}
+
+export interface SettleOptions {
+  timeoutMs?: number;
+  reputationIncrement?: number;
+}
+
+export interface SettleResult {
+  state: Extract<BountyState, "CLAIMED" | "PAID" | "REFUNDED">;
+  submission: {
+    id: string;
+    bountyId: string;
+    sellerId: string;
+    attempt: number;
+    status: SubmissionStatus;
+    exitCode: number | null;
+    output: string | null;
+    timedOut: boolean;
+    durationMs: number | null;
+    evaluatedAt: Date | null;
+  };
+  evaluation: EvaluationResult;
+  receipt?: {
+    id: string;
+    bountyId: string;
+    kind: string;
+    amount: number;
+    buyerId: string;
+    sellerId: string | null;
+    sequence: number;
+    payload: string;
+    signature: string;
+    createdAt: Date;
+  };
+}
+
+export const DEFAULT_EVALUATION_TIMEOUT_MS = 30_000;
+export const DEFAULT_REPUTATION_INCREMENT = 1;

@@ -3,6 +3,7 @@ node_modules/
 .env.local
 .next/
 dist/
+dist-test/
 __pycache__/
 .venv/
 

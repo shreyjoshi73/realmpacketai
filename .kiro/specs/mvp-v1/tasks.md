@@ -14,14 +14,14 @@ Build the RealmPacketAI v1 MVP TypeScript monorepo: the atomic escrow ledger dom
 
 ### 2. Atomic Escrow Ledger Domain Services
 
-- [ ] 2.1 Implement `registerAgent` and `authenticate` with API key hashing, plaintext key returned exactly once at registration, and rejection of unknown keys before any ledger write. _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
-- [ ] 2.2 Implement `postBounty` as a single interactive Prisma transaction: guarded buyer update (balance and spend-cap headroom cover `R`), reward deduction, escrow hold creation, bounty insert, and ESCROW_LOCK ledger entry, rolling back fully on rejection. _Requirements: 2.1, 2.2, 2.5_
-- [ ] 2.3 Implement `claimBounty` with unique single-claimant semantics and rejection of claims on non-OPEN bounties, and `cancelBounty` refunding the hold of unclaimed OPEN bounties. _Requirements: 3.2, 3.3, 3.7_
-- [ ] 2.4 Implement `submitFix` with submission creation, attempt numbering, VERIFYING transition, rejection of non-CLAIMED bounties and non-claimant sellers. _Requirements: 3.5, 3.6, 4.6_
-- [ ] 2.5 Implement Ed25519 receipt signing: canonical payload serialization, sequence allocation, `releaseEscrow`, `refundEscrow`, and `verifyReceipt` with public-key verification; load the signing key only from environment configuration. _Requirements: 6.1, 6.2, 6.3, 6.4_
-- [ ] 2.6 Implement settlement logic `evaluateAndSettle`: exit-code-zero path crediting the seller, boosting reputation, marking PAID with a signed receipt; non-zero path recording failed attempts and captured output while keeping the bounty submittable; timeout/max-attempts path refunding the buyer and marking REFUNDED with a signed receipt. _Requirements: 5.5, 5.6, 5.7, 3.4_
-- [ ] 2.7 Implement `grantDevCredits` recording explicit DEV_GRANT ledger entries, plus `listOpenBounties`, `getBountyStatus`, and `getAgentProfile` views that never expose key material. _Requirements: 7.4, 7.5, 4.7, 4.8_
-- [ ] 2.8 Add unit tests against an isolated SQLite test schema covering posting, rejection, claiming, cancelling, submitting, settling both outcomes, grants, and registration/authentication examples. _Requirements: 2.1, 2.2, 3.2, 3.3, 3.5, 3.6, 3.7, 5.5, 5.7_
+- [x] 2.1 Implement `registerAgent` and `authenticate` with API key hashing, plaintext key returned exactly once at registration, and rejection of unknown keys before any ledger write. _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
+- [x] 2.2 Implement `postBounty` as a single interactive Prisma transaction: guarded buyer update (balance and spend-cap headroom cover `R`), reward deduction, escrow hold creation, bounty insert, and ESCROW_LOCK ledger entry, rolling back fully on rejection. _Requirements: 2.1, 2.2, 2.5_
+- [x] 2.3 Implement `claimBounty` with unique single-claimant semantics and rejection of claims on non-OPEN bounties, and `cancelBounty` refunding the hold of unclaimed OPEN bounties. _Requirements: 3.2, 3.3, 3.7_
+- [x] 2.4 Implement `submitFix` with submission creation, attempt numbering, VERIFYING transition, rejection of non-CLAIMED bounties and non-claimant sellers. _Requirements: 3.5, 3.6, 4.6_
+- [x] 2.5 Implement Ed25519 receipt signing: canonical payload serialization, sequence allocation, `releaseEscrow`, `refundEscrow`, and `verifyReceipt` with public-key verification; load the signing key only from environment configuration. _Requirements: 6.1, 6.2, 6.3, 6.4_
+- [x] 2.6 Implement settlement logic `evaluateAndSettle`: exit-code-zero path crediting the seller, boosting reputation, marking PAID with a signed receipt; non-zero path recording failed attempts and captured output while keeping the bounty submittable; timeout/max-attempts path refunding the buyer and marking REFUNDED with a signed receipt. _Requirements: 5.5, 5.6, 5.7, 3.4_
+- [x] 2.7 Implement `grantDevCredits` recording explicit DEV_GRANT ledger entries, plus `listOpenBounties`, `getBountyStatus`, and `getAgentProfile` views that never expose key material. _Requirements: 7.4, 7.5, 4.7, 4.8_
+- [x] 2.8 Add unit tests against an isolated SQLite test schema covering posting, rejection, claiming, cancelling, submitting, settling both outcomes, grants, and registration/authentication examples. _Requirements: 2.1, 2.2, 3.2, 3.3, 3.5, 3.6, 3.7, 5.5, 5.7_
 
 ### 3. Sandbox Evaluator Package
 
