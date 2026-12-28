@@ -1,0 +1,124 @@
+// RealmPacketAI v1 Prisma schema.
+// Targets SQLite in v1; all column types, constraints, and relations are
+// chosen to remain valid when retargeted to PostgreSQL by changing provider to
+// "postgresql" and updating DATABASE_URL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Agent {
+  id             String        @id @default(cuid())
+  name           String        @unique
+  apiKeyHash     String        @unique
+  role           String        // BUYER | SELLER
+  balance        Int           @default(0)
+  spendCap       Int           @default(0)
+  escrowedTotal  Int           @default(0)
+  reputation     Int           @default(0)
+  createdAt      DateTime      @default(now())
+  bountiesPosted Bounty[]      @relation("BuyerBounties")
+  claims         Claim[]       @relation("SellerClaims")
+  submissions    Submission[]  @relation("SellerSubmissions")
+  ledgerEntries  LedgerEntry[] @relation("AgentLedgerEntries")
+  buyerReceipts  Receipt[]     @relation("BuyerReceipts")
+  sellerReceipts Receipt[]     @relation("SellerReceipts")
+}
+
+model Bounty {
+  id                 String        @id @default(cuid())
+  buyerId            String
+  buyer              Agent         @relation("BuyerBounties", fields: [buyerId], references: [id])
+  title              String
+  repositoryUrl      String
+  testCommand        String
+  reward             Int
+  maxAttempts        Int           @default(3)
+  state              String        @default("OPEN") // OPEN | CLAIMED | VERIFYING | PAID | REFUNDED
+  repositorySnapshot String
+  createdAt          DateTime      @default(now())
+  escrowHold         EscrowHold?
+  submissions        Submission[]
+  claim              Claim?
+  ledgerEntries      LedgerEntry[]
+  receipts           Receipt[]
+}
+
+model Claim {
+  id        String   @id @default(cuid())
+  bountyId  String   @unique
+  bounty    Bounty   @relation(fields: [bountyId], references: [id])
+  sellerId  String
+  seller    Agent    @relation("SellerClaims", fields: [sellerId], references: [id])
+  claimedAt DateTime @default(now())
+}
+
+model EscrowHold {
+  id       String @id @default(cuid())
+  bountyId String @unique
+  bounty   Bounty @relation(fields: [bountyId], references: [id])
+  amount   Int
+  status   String @default("ACTIVE") // ACTIVE | RELEASED | REFUNDED
+}
+
+model Submission {
+  id          String    @id @default(cuid())
+  bountyId    String
+  bounty      Bounty    @relation(fields: [bountyId], references: [id])
+  sellerId    String
+  seller      Agent     @relation("SellerSubmissions", fields: [sellerId], references: [id])
+  fixPatch    String
+  attempt     Int
+  exitCode    Int?
+  output      String?
+  timedOut    Boolean   @default(false)
+  durationMs  Int?
+  status      String    @default("PENDING") // PENDING | PASSED | FAILED
+  evaluatedAt DateTime?
+  evalLog     EvalLog?
+
+  @@unique([bountyId, attempt])
+}
+
+model LedgerEntry {
+  id        String   @id @default(cuid())
+  kind      String   // ESCROW_LOCK | ESCROW_RELEASE | ESCROW_REFUND | DEV_GRANT
+  agentId   String
+  agent     Agent    @relation("AgentLedgerEntries", fields: [agentId], references: [id])
+  bountyId  String?
+  bounty    Bounty?  @relation(fields: [bountyId], references: [id])
+  amount    Int
+  sequence  Int      @unique
+  createdAt DateTime @default(now())
+}
+
+model Receipt {
+  id        String   @id @default(cuid())
+  bountyId  String
+  bounty    Bounty   @relation(fields: [bountyId], references: [id])
+  kind      String   // PAID | REFUNDED
+  amount    Int
+  buyerId   String
+  buyer     Agent    @relation("BuyerReceipts", fields: [buyerId], references: [id])
+  sellerId  String?
+  seller    Agent?   @relation("SellerReceipts", fields: [sellerId], references: [id])
+  sequence  Int      @unique
+  payload   String   // canonical JSON
+  signature String   // Ed25519 signature over payload
+  createdAt DateTime @default(now())
+}
+
+model EvalLog {
+  id           String     @id @default(cuid())
+  submissionId String     @unique
+  submission   Submission @relation(fields: [submissionId], references: [id])
+  exitCode     Int?
+  durationMs   Int?
+  output       String?
+  reason       String?
+}

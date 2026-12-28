@@ -1,0 +1,20 @@
+{
+  "name": "realmpacketai",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present run build && pnpm exec tsc -p tsconfig.scripts.json --noEmit",
+    "typecheck": "pnpm --filter @realm/domain run build && pnpm -r --if-present run typecheck && pnpm exec tsc -p tsconfig.scripts.json --noEmit",
+    "db:generate": "pnpm --filter @realm/domain run db:generate",
+    "db:push": "pnpm --filter @realm/domain run db:push",
+    "db:migrate": "pnpm --filter @realm/domain run db:migrate"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

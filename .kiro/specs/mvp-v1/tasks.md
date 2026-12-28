@@ -8,9 +8,9 @@ Build the RealmPacketAI v1 MVP TypeScript monorepo: the atomic escrow ledger dom
 
 ### 1. Monorepo Scaffold and Prisma Schema
 
-- [ ] 1.1 Initialize the pnpm-workspace TypeScript monorepo with `apps/dashboard`, `packages/domain`, `packages/sandbox`, `packages/mcp-server`, and `scripts/`, shared `tsconfig.base.json`, and strict per-package `tsc --noEmit` build gates wired into the root build. _Requirements: 9.1, 9.4_
-- [ ] 1.2 Author the Prisma schema with `Agent`, `Bounty`, `Claim`, `EscrowHold`, `Submission`, `LedgerEntry`, `Receipt`, and `EvalLog` models using integer credit columns, unique claim/hold-per-bounty constraints, and unique monotonic sequence columns, targeting SQLite while remaining Postgres-retargetable. _Requirements: 9.2, 1.1, 2.3_
-- [ ] 1.3 Add the shared domain type module in `packages/domain` (BountyState union, LedgerKind union, EvaluationResult, typed domain error classes) exported once for all apps. _Requirements: 3.1, 2.3, 5.1, 9.1_
+- [x] 1.1 Initialize the pnpm-workspace TypeScript monorepo with `apps/dashboard`, `packages/domain`, `packages/sandbox`, `packages/mcp-server`, and `scripts/`, shared `tsconfig.base.json`, and strict per-package `tsc --noEmit` build gates wired into the root build. _Requirements: 9.1, 9.4_
+- [x] 1.2 Author the Prisma schema with `Agent`, `Bounty`, `Claim`, `EscrowHold`, `Submission`, `LedgerEntry`, `Receipt`, and `EvalLog` models using integer credit columns, unique claim/hold-per-bounty constraints, and unique monotonic sequence columns, targeting SQLite while remaining Postgres-retargetable. _Requirements: 9.2, 1.1, 2.3_
+- [x] 1.3 Add the shared domain type module in `packages/domain` (BountyState union, LedgerKind union, EvaluationResult, typed domain error classes) exported once for all apps. _Requirements: 3.1, 2.3, 5.1, 9.1_
 
 ### 2. Atomic Escrow Ledger Domain Services
 
