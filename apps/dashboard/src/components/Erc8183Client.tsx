@@ -58,6 +58,12 @@ interface DemoRunApiResponse {
   }>;
 }
 
+const BASE_SEPOLIA_CHAIN_ID = 84532;
+
+function baseSepoliaTxUrl(txHash: string): string {
+  return `https://sepolia.basescan.org/tx/${txHash}`;
+}
+
 function truncateMiddle(value: string, head = 10, tail = 8): string {
   if (value.length <= head + tail + 3) {
     return value;
@@ -549,7 +555,18 @@ export function Erc8183Client({
                       className="px-4 py-3 font-mono text-xs text-slate-400"
                       title={row.txHash}
                     >
-                      {truncateMiddle(row.txHash, 10, 6)}
+                      {row.chainId === BASE_SEPOLIA_CHAIN_ID ? (
+                        <a
+                          href={baseSepoliaTxUrl(row.txHash)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-emerald-300 underline decoration-emerald-500/40 underline-offset-2 transition hover:text-emerald-200"
+                        >
+                          {truncateMiddle(row.txHash, 10, 6)}
+                        </a>
+                      ) : (
+                        truncateMiddle(row.txHash, 10, 6)
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
                       {row.durationMs} ms

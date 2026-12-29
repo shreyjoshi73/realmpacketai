@@ -1,0 +1,10 @@
+{
+  "chainId": 84532,
+  "deployedAt": "2026-12-29T04:54:38.750Z",
+  "deployerAddress": "0x870a46CC4E3c88B093dFc3ba4EE3cDAd41acc1c2",
+  "evaluatorAddress": "0x36Aebcf130d82FaF4A2D40186d961ad1e33eC2cF",
+  "mockUsdcAddress": "0xb596d70ce5bba6910d625f239e161c4c56aad08d",
+  "escrowAddress": "0x094f532586328d4b632a63d19b91d3f8688ebdc6",
+  "mockUsdcTxHash": "0xbba08c48fbe9170d53e9b482f3b80300f59ad3dd0e649946bbf6c6fcb78aadfc",
+  "escrowTxHash": "0xcee0d674b208d90c461dc013a908821215a6fca24c495ad19f596edeb1f21839"
+}
