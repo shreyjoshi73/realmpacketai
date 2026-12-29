@@ -82,9 +82,11 @@ function compactPublicKey(pem: string): string {
 export function Erc8183Client({
   info,
   initialAttestations,
+  publicVerifierMode = false,
 }: {
   info: Erc8183InfoDto;
   initialAttestations: Erc8183AttestationRowDto[];
+  publicVerifierMode?: boolean;
 }) {
   const router = useRouter();
   const [attestations, setAttestations] =
@@ -225,14 +227,21 @@ export function Erc8183Client({
             commitments for ERC-8183 escrow contracts.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleRunDemo}
-          disabled={demoBusy}
-          className="inline-flex items-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {demoBusy ? "Running Local EVM Demo..." : "Run Local EVM ERC-8183 Demo"}
-        </button>
+        {publicVerifierMode ? (
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/90 px-3.5 py-1.5 font-mono text-xs text-slate-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            Public Read-Only Verifier · Base Sepolia
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={handleRunDemo}
+            disabled={demoBusy}
+            className="inline-flex items-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {demoBusy ? "Running Local EVM Demo..." : "Run Local EVM ERC-8183 Demo"}
+          </button>
+        )}
       </div>
 
       {demoError && (
@@ -500,11 +509,17 @@ export function Erc8183Client({
 
         {attestations.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-400">
-            No ERC-8183 attestations settled yet. Click{" "}
-            <span className="font-medium text-emerald-300">
-              Run Local EVM ERC-8183 Demo
-            </span>{" "}
-            to generate two real verified settlements.
+            {publicVerifierMode ? (
+              "No public Base Sepolia attestations bundled in this snapshot."
+            ) : (
+              <>
+                No ERC-8183 attestations settled yet. Click{" "}
+                <span className="font-medium text-emerald-300">
+                  Run Local EVM ERC-8183 Demo
+                </span>{" "}
+                to generate two real verified settlements.
+              </>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">

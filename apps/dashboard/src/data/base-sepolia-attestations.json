@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-29T05:21:53.085Z",
+  "chainId": 84532,
+  "networkName": "Base Sepolia",
+  "explorerBaseUrl": "https://sepolia.basescan.org",
+  "deployment": {
+    "deployedAt": "2026-12-29T04:54:38.750Z",
+    "deployerAddress": "0x870a46CC4E3c88B093dFc3ba4EE3cDAd41acc1c2",
+    "evaluatorAddress": "0x36Aebcf130d82FaF4A2D40186d961ad1e33eC2cF",
+    "mockUsdcAddress": "0xb596d70ce5bba6910d625f239e161c4c56aad08d",
+    "escrowAddress": "0x094f532586328d4b632a63d19b91d3f8688ebdc6",
+    "mockUsdcTxHash": "0xbba08c48fbe9170d53e9b482f3b80300f59ad3dd0e649946bbf6c6fcb78aadfc",
+    "escrowTxHash": "0xcee0d674b208d90c461dc013a908821215a6fca24c495ad19f596edeb1f21839"
+  },
+  "evaluator": {
+    "evaluatorAddress": "0x36Aebcf130d82FaF4A2D40186d961ad1e33eC2cF",
+    "ed25519PublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAB1TdcbZXEcIje3mbiXn35jHTkkKOQf8HlnvtgNwYaA8=\n-----END PUBLIC KEY-----\n",
+    "allowSelfEvaluation": false,
+    "sandboxDriver": "e2b",
+    "supportedNetworks": [
+      {
+        "chainId": 84532,
+        "name": "Base Sepolia",
+        "kind": "testnet",
+        "rpcEnvVar": "BASE_SEPOLIA_RPC_URL"
+      },
+      {
+        "chainId": 31337,
+        "name": "Local JS EVM (Demo)",
+        "kind": "local"
+      }
+    ]
+  },
+  "attestations": [
+    {
+      "id": "cmy891qas0001v298urih3hnw",
+      "reasonHash": "0x3a6bfb26316471ecdb3f8c3343f383200f9dde5a5a911907aac3c6298b0d802c",
+      "chainId": 84532,
+      "contractAddress": "0x094f532586328d4b632a63d19b91d3f8688ebdc6",
+      "jobId": "3",
+      "deliverableHash": "0x5f149b80e45f8634dc21ac667c784d8198a53a952ff61ae340438768252a43e2",
+      "outcome": "REJECT",
+      "txHash": "0x0fd0201e3e3f8bf03f8ca75b8e95c89bf3f0e9737627c8cc9d527cc53ff616ca",
+      "exitCode": -1,
+      "timedOut": false,
+      "durationMs": 0,
+      "bundleJson": "{\"payload\":{\"chainId\":84532,\"contractAddress\":\"0x094f532586328d4b632a63d19b91d3f8688ebdc6\",\"deliverableHash\":\"0x5f149b80e45f8634dc21ac667c784d8198a53a952ff61ae340438768252a43e2\",\"durationMs\":0,\"evaluatedAt\":\"2026-12-29T05:12:14.867Z\",\"exitCode\":-1,\"jobId\":\"3\",\"outcome\":\"REJECT\",\"stderrHash\":\"0x084c3812cf6b5b71a6fe690243b4bb2ae4638cfe32727d9d2fa1c0277a5522da\",\"stdoutHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"timedOut\":false},\"canonicalPayload\":\"{\\\"chainId\\\":84532,\\\"contractAddress\\\":\\\"0x094f532586328d4b632a63d19b91d3f8688ebdc6\\\",\\\"deliverableHash\\\":\\\"0x5f149b80e45f8634dc21ac667c784d8198a53a952ff61ae340438768252a43e2\\\",\\\"durationMs\\\":0,\\\"evaluatedAt\\\":\\\"2026-12-29T05:12:14.867Z\\\",\\\"exitCode\\\":-1,\\\"jobId\\\":\\\"3\\\",\\\"outcome\\\":\\\"REJECT\\\",\\\"stderrHash\\\":\\\"0x084c3812cf6b5b71a6fe690243b4bb2ae4638cfe32727d9d2fa1c0277a5522da\\\",\\\"stdoutHash\\\":\\\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\\\",\\\"timedOut\\\":false}\",\"signature\":\"0yQttivJZ3xV2zrulkttbd3NfvHLJbtlEUkDUKNS5c8LopnmB7eKxHOcUt7e6OacQAQn0bQ9BEGgV2AsWL+aDA==\",\"publicKeyPem\":\"-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEAB1TdcbZXEcIje3mbiXn35jHTkkKOQf8HlnvtgNwYaA8=\\n-----END PUBLIC KEY-----\\n\",\"canonicalBundle\":\"{\\\"payload\\\":{\\\"chainId\\\":84532,\\\"contractAddress\\\":\\\"0x094f532586328d4b632a63d19b91d3f8688ebdc6\\\",\\\"deliverableHash\\\":\\\"0x5f149b80e45f8634dc21ac667c784d8198a53a952ff61ae340438768252a43e2\\\",\\\"durationMs\\\":0,\\\"evaluatedAt\\\":\\\"2026-12-29T05:12:14.867Z\\\",\\\"exitCode\\\":-1,\\\"jobId\\\":\\\"3\\\",\\\"outcome\\\":\\\"REJECT\\\",\\\"stderrHash\\\":\\\"0x084c3812cf6b5b71a6fe690243b4bb2ae4638cfe32727d9d2fa1c0277a5522da\\\",\\\"stdoutHash\\\":\\\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\\\",\\\"timedOut\\\":false},\\\"publicKeyPem\\\":\\\"-----BEGIN PUBLIC KEY-----\\\\nMCowBQYDK2VwAyEAB1TdcbZXEcIje3mbiXn35jHTkkKOQf8HlnvtgNwYaA8=\\\\n-----END PUBLIC KEY-----\\\\n\\\",\\\"signature\\\":\\\"0yQttivJZ3xV2zrulkttbd3NfvHLJbtlEUkDUKNS5c8LopnmB7eKxHOcUt7e6OacQAQn0bQ9BEGgV2AsWL+aDA==\\\"}\",\"reasonHash\":\"0x3a6bfb26316471ecdb3f8c3343f383200f9dde5a5a911907aac3c6298b0d802c\"}",
+      "createdAt": "2026-12-29T05:12:16.229Z"
+    },
+    {
+      "id": "cmy891jtp0000v2983rz7u8yn",
+      "reasonHash": "0xb64de5a88351f89e8273be1617b2a45b70fff3e9653c90400714070b080c0364",
+      "chainId": 84532,
+      "contractAddress": "0x094f532586328d4b632a63d19b91d3f8688ebdc6",
+      "jobId": "2",
+      "deliverableHash": "0xb7c575127758f1bb5663f5504eafbceb916fd30e60102239b8b8d229d8f87dea",
+      "outcome": "REJECT",
+      "txHash": "0xdcfdf798e0fb49d274db12a4f971e63f4558e15f76a934fc411d0bd1a31243f3",
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 3361,
+      "bundleJson": "{\"payload\":{\"chainId\":84532,\"contractAddress\":\"0x094f532586328d4b632a63d19b91d3f8688ebdc6\",\"deliverableHash\":\"0xb7c575127758f1bb5663f5504eafbceb916fd30e60102239b8b8d229d8f87dea\",\"durationMs\":3361,\"evaluatedAt\":\"2026-12-29T05:12:05.975Z\",\"exitCode\":1,\"jobId\":\"2\",\"outcome\":\"REJECT\",\"stderrHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"stdoutHash\":\"0x1203e4e43a480a9d0a4d0329b721d1bb99f6325fe8e93a3d3a2439b8c197703d\",\"timedOut\":false},\"canonicalPayload\":\"{\\\"chainId\\\":84532,\\\"contractAddress\\\":\\\"0x094f532586328d4b632a63d19b91d3f8688ebdc6\\\",\\\"deliverableHash\\\":\\\"0xb7c575127758f1bb5663f5504eafbceb916fd30e60102239b8b8d229d8f87dea\\\",\\\"durationMs\\\":3361,\\\"evaluatedAt\\\":\\\"2026-12-29T05:12:05.975Z\\\",\\\"exitCode\\\":1,\\\"jobId\\\":\\\"2\\\",\\\"outcome\\\":\\\"REJECT\\\",\\\"stderrHash\\\":\\\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\\\",\\\"stdoutHash\\\":\\\"0x1203e4e43a480a9d0a4d0329b721d1bb99f6325fe8e93a3d3a2439b8c197703d\\\",\\\"timedOut\\\":false}\",\"signature\":\"Hv/B5PVB6Gaip9egtt9jqTSPk5EOozPg/DmS3CYIKCd4CKTW+5CU+ddQ6lSIIlbOH/vAqDohBJeRjqDBWqyvCA==\",\"publicKeyPem\":\"-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEAB1TdcbZXEcIje3mbiXn35jHTkkKOQf8HlnvtgNwYaA8=\\n-----END PUBLIC KEY-----\\n\",\"canonicalBundle\":\"{\\\"payload\\\":{\\\"chainId\\\":84532,\\\"contractAddress\\\":\\\"0x094f532586328d4b632a63d19b91d3f8688ebdc6\\\",\\\"deliverableHash\\\":\\\"0xb7c575127758f1bb5663f5504eafbceb916fd30e60102239b8b8d229d8f87dea\\\",\\\"durationMs\\\":3361,\\\"evaluatedAt\\\":\\\"2026-12-29T05:12:05.975Z\\\",\\\"exitCode\\\":1,\\\"jobId\\\":\\\"2\\\",\\\"outcome\\\":\\\"REJECT\\\",\\\"stderrHash\\\":\\\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\\\",\\\"stdoutHash\\\":\\\"0x1203e4e43a480a9d0a4d0329b721d1bb99f6325fe8e93a3d3a2439b8c197703d\\\",\\\"timedOut\\\":false},\\\"publicKeyPem\\\":\\\"-----BEGIN PUBLIC KEY-----\\\\nMCowBQYDK2VwAyEAB1TdcbZXEcIje3mbiXn35jHTkkKOQf8HlnvtgNwYaA8=\\\\n-----END PUBLIC KEY-----\\\\n\\\",\\\"signature\\\":\\\"Hv/B5PVB6Gaip9egtt9jqTSPk5EOozPg/DmS3CYIKCd4CKTW+5CU+ddQ6lSIIlbOH/vAqDohBJeRjqDBWqyvCA==\\\"}\",\"reasonHash\":\"0xb64de5a88351f89e8273be1617b2a45b70fff3e9653c90400714070b080c0364\"}",
+      "createdAt": "2026-12-29T05:12:07.837Z"
+    },
+    {
+      "id": "cmy88gh320001v2m41tdvwj7p",
+      "reasonHash": "0x8aa177606e255596c77b3858d5adf44d8c310292de7851bd11a8db9305b9f3f3",
+      "chainId": 84532,
+      "contractAddress": "0x094f532586328d4b632a63d19b91d3f8688ebdc6",
+      "jobId": "1",
+      "deliverableHash": "0xbc8f3cefe972b56bad8321847315186568e775c75233efb0cf80ab86b539092f",
+      "outcome": "COMPLETE",
+      "txHash": "0xac7cd28bd88128f2d2b5de899228a51e60577112098114010fa25bee00f9123a",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 4389,
+      "bundleJson": "{\"payload\":{\"chainId\":84532,\"contractAddress\":\"0x094f532586328d4b632a63d19b91d3f8688ebdc6\",\"deliverableHash\":\"0xbc8f3cefe972b56bad8321847315186568e775c75233efb0cf80ab86b539092f\",\"durationMs\":4389,\"evaluatedAt\":\"2026-12-29T04:55:42.496Z\",\"exitCode\":0,\"jobId\":\"1\",\"outcome\":\"COMPLETE\",\"stderrHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"stdoutHash\":\"0x497cc80fca217bfd52870b19b6d4b0f733be0ab701a7438177c5184ffd31acb7\",\"timedOut\":false},\"canonicalPayload\":\"{\\\"chainId\\\":84532,\\\"contractAddress\\\":\\\"0x094f532586328d4b632a63d19b91d3f8688ebdc6\\\",\\\"deliverableHash\\\":\\\"0xbc8f3cefe972b56bad8321847315186568e775c75233efb0cf80ab86b539092f\\\",\\\"durationMs\\\":4389,\\\"evaluatedAt\\\":\\\"2026-12-29T04:55:42.496Z\\\",\\\"exitCode\\\":0,\\\"jobId\\\":\\\"1\\\",\\\"outcome\\\":\\\"COMPLETE\\\",\\\"stderrHash\\\":\\\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\\\",\\\"stdoutHash\\\":\\\"0x497cc80fca217bfd52870b19b6d4b0f733be0ab701a7438177c5184ffd31acb7\\\",\\\"timedOut\\\":false}\",\"signature\":\"p6tQctJFQYRP4OucgVOlNoCp+N0sAwZs7A1xAuXmeQiMhCJT5v7VXsloly0wdDvNPcF74FTZxECwEahJ60C2CQ==\",\"publicKeyPem\":\"-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEAB1TdcbZXEcIje3mbiXn35jHTkkKOQf8HlnvtgNwYaA8=\\n-----END PUBLIC KEY-----\\n\",\"canonicalBundle\":\"{\\\"payload\\\":{\\\"chainId\\\":84532,\\\"contractAddress\\\":\\\"0x094f532586328d4b632a63d19b91d3f8688ebdc6\\\",\\\"deliverableHash\\\":\\\"0xbc8f3cefe972b56bad8321847315186568e775c75233efb0cf80ab86b539092f\\\",\\\"durationMs\\\":4389,\\\"evaluatedAt\\\":\\\"2026-12-29T04:55:42.496Z\\\",\\\"exitCode\\\":0,\\\"jobId\\\":\\\"1\\\",\\\"outcome\\\":\\\"COMPLETE\\\",\\\"stderrHash\\\":\\\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\\\",\\\"stdoutHash\\\":\\\"0x497cc80fca217bfd52870b19b6d4b0f733be0ab701a7438177c5184ffd31acb7\\\",\\\"timedOut\\\":false},\\\"publicKeyPem\\\":\\\"-----BEGIN PUBLIC KEY-----\\\\nMCowBQYDK2VwAyEAB1TdcbZXEcIje3mbiXn35jHTkkKOQf8HlnvtgNwYaA8=\\\\n-----END PUBLIC KEY-----\\\\n\\\",\\\"signature\\\":\\\"p6tQctJFQYRP4OucgVOlNoCp+N0sAwZs7A1xAuXmeQiMhCJT5v7VXsloly0wdDvNPcF74FTZxECwEahJ60C2CQ==\\\"}\",\"reasonHash\":\"0x8aa177606e255596c77b3858d5adf44d8c310292de7851bd11a8db9305b9f3f3\"}",
+      "createdAt": "2026-12-29T04:55:44.511Z"
+    }
+  ]
+}

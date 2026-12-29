@@ -36,11 +36,15 @@ async function getFreePort(): Promise<number> {
   });
 }
 
-async function waitForServer(baseUrl: string, timeoutMs = 20_000): Promise<void> {
+async function waitForServer(
+  baseUrl: string,
+  probePath = "/api/escrow",
+  timeoutMs = 20_000,
+): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const res = await fetch(`${baseUrl}/api/escrow`);
+      const res = await fetch(`${baseUrl}${probePath}`);
       if (res.ok) {
         return;
       }
@@ -49,7 +53,7 @@ async function waitForServer(baseUrl: string, timeoutMs = 20_000): Promise<void>
     }
     await new Promise((r) => setTimeout(r, 200));
   }
-  throw new Error(`Dashboard server did not become ready at ${baseUrl}`);
+  throw new Error(`Dashboard server did not become ready at ${baseUrl}${probePath}`);
 }
 
 async function stopProcess(child: ChildProcess): Promise<void> {
@@ -520,6 +524,157 @@ describe("Next.js Dashboard SSR & REST API contract tests", () => {
         process.stderr.write(stderrLog);
       }
       rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("serves read-only PUBLIC_VERIFIER_MODE with zero database/secrets, live Ed25519 verification, and 403 on mutations", async () => {
+    const port = await getFreePort();
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const nextBin = resolveBinEntrypoint("next", "dist/bin/next", DASHBOARD_ROOT);
+
+    const server = spawn(
+      process.execPath,
+      [nextBin, "start", "-H", "127.0.0.1", "-p", String(port)],
+      {
+        cwd: DASHBOARD_ROOT,
+        env: {
+          ...process.env,
+          PUBLIC_VERIFIER_MODE: "true",
+          DATABASE_URL: "",
+          RECEIPT_SIGNING_PRIVATE_KEY: "",
+          SANDBOX_DRIVER: "local",
+          E2B_API_KEY: "",
+          ERC8183_EVALUATOR_PRIVATE_KEY: "",
+          NODE_ENV: "production",
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+
+    let stderrLog = "";
+    server.stderr?.on("data", (chunk: Buffer) => {
+      stderrLog += chunk.toString("utf8");
+    });
+
+    try {
+      await waitForServer(baseUrl, "/api/erc8183/info");
+
+      // 1. Public evaluator info contains zero private key material.
+      const infoRes = await fetch(`${baseUrl}/api/erc8183/info`);
+      assert.equal(infoRes.status, 200);
+      const infoText = await infoRes.text();
+      assert.equal(infoText.includes("BEGIN PRIVATE KEY"), false);
+      const infoBody = JSON.parse(infoText) as {
+        evaluatorAddress: string | null;
+        ed25519PublicKeyPem: string | null;
+        allowSelfEvaluation: boolean;
+        sandboxDriver: string;
+      };
+      assert.equal(
+        infoBody.evaluatorAddress,
+        "0x36Aebcf130d82FaF4A2D40186d961ad1e33eC2cF",
+      );
+      assert.ok(infoBody.ed25519PublicKeyPem?.includes("BEGIN PUBLIC KEY"));
+      assert.equal(infoBody.allowSelfEvaluation, false);
+      assert.equal(infoBody.sandboxDriver, "e2b");
+
+      // 2. All 3 Base Sepolia attestations returned from bundled snapshot.
+      const attListRes = await fetch(`${baseUrl}/api/erc8183/attestations`);
+      assert.equal(attListRes.status, 200);
+      const attListBody = (await attListRes.json()) as {
+        attestations: Array<{
+          jobId: string;
+          chainId: number;
+          outcome: string;
+          reasonHash: string;
+          durationMs: number;
+        }>;
+      };
+      assert.equal(attListBody.attestations.length, 3);
+      assert.ok(attListBody.attestations.every((a) => a.chainId === 84532));
+
+      const job1 = attListBody.attestations.find((a) => a.jobId === "1");
+      const job2 = attListBody.attestations.find((a) => a.jobId === "2");
+      const job3 = attListBody.attestations.find((a) => a.jobId === "3");
+      assert.ok(job1 && job1.outcome === "COMPLETE");
+      assert.ok(job2 && job2.outcome === "REJECT");
+      assert.ok(job3 && job3.outcome === "REJECT" && job3.durationMs === 0);
+
+      // 3. Live Ed25519 signature + canonical reasonHash verification for Job #1 and Job #3.
+      for (const target of [job1, job3]) {
+        const verifyRes = await fetch(
+          `${baseUrl}/api/erc8183/attestations/${target.reasonHash}`,
+        );
+        assert.equal(verifyRes.status, 200);
+        const verifyText = await verifyRes.text();
+        assert.equal(verifyText.includes("BEGIN PRIVATE KEY"), false);
+        const verifyBody = JSON.parse(verifyText) as {
+          attestation: { jobId: string; reasonHash: string };
+          verification: {
+            signatureValid: boolean;
+            reasonHashMatches: boolean;
+            verified: boolean;
+            matchesServerKey: boolean;
+          };
+        };
+        assert.equal(verifyBody.attestation.jobId, target.jobId);
+        assert.equal(verifyBody.verification.signatureValid, true);
+        assert.equal(verifyBody.verification.reasonHashMatches, true);
+        assert.equal(verifyBody.verification.verified, true);
+        assert.equal(verifyBody.verification.matchesServerKey, true);
+      }
+
+      // 4. Unknown reasonHash returns 404.
+      const missingRes = await fetch(
+        `${baseUrl}/api/erc8183/attestations/0x${"a".repeat(64)}`,
+      );
+      assert.equal(missingRes.status, 404);
+
+      // 5. Mutating endpoints return 403.
+      const demoRunRes = await fetch(`${baseUrl}/api/erc8183/demo-run`, {
+        method: "POST",
+      });
+      assert.equal(demoRunRes.status, 403);
+      assert.deepEqual(await demoRunRes.json(), {
+        error: "Disabled in read-only public verifier mode",
+      });
+
+      const evidencePostRes = await fetch(`${baseUrl}/api/erc8183/evidence`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      assert.equal(evidencePostRes.status, 403);
+      assert.deepEqual(await evidencePostRes.json(), {
+        error: "Disabled in read-only public verifier mode",
+      });
+
+      const evidenceGetRes = await fetch(`${baseUrl}/api/erc8183/evidence`);
+      assert.equal(evidenceGetRes.status, 403);
+
+      // 6. Visiting / redirects to /erc8183.
+      const rootRes = await fetch(`${baseUrl}/`, { redirect: "manual" });
+      assert.ok(rootRes.status >= 300 && rootRes.status < 400);
+      assert.match(rootRes.headers.get("location") ?? "", /\/erc8183$/);
+
+      // 7. /erc8183 shows read-only badge, hides local demo button and non-ERC8183 nav links.
+      const erc8183Res = await fetch(`${baseUrl}/erc8183`);
+      assert.equal(erc8183Res.status, 200);
+      const html = await erc8183Res.text();
+      assert.match(html, /Public Read-Only Verifier/);
+      assert.match(html, /Base Sepolia/);
+      assert.equal(html.includes("Run Local EVM ERC-8183 Demo"), false);
+      assert.equal(html.includes("Dev Panel"), false);
+      assert.equal(html.includes("href=\"/escrow\""), false);
+      assert.equal(html.includes("href=\"/agents\""), false);
+      assert.match(html, /href="\/erc8183"/);
+      assert.match(html, /sepolia\.basescan\.org\/tx\/0xac7cd28bd88128f2d2b5de899228a51e60577112098114010fa25bee00f9123a/);
+      assert.equal(html.includes("BEGIN PRIVATE KEY"), false);
+    } finally {
+      await stopProcess(server);
+      if (stderrLog.trim().length > 0) {
+        process.stderr.write(stderrLog);
+      }
     }
   });
 });

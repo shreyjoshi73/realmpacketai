@@ -6,6 +6,10 @@ import { computeDeliverableHash } from "@realm/erc8183-evaluator";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, readJsonBody } from "@/lib/http";
+import {
+  isPublicVerifierMode,
+  publicVerifierDisabledResponse,
+} from "@/lib/public-verifier";
 import { getPrisma } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +49,9 @@ function parseOptionalPositiveInt(value: string | null): number | undefined {
 }
 
 export async function GET(request: Request) {
+  if (isPublicVerifierMode()) {
+    return publicVerifierDisabledResponse();
+  }
   try {
     const url = new URL(request.url);
     const chainId = parseOptionalPositiveInt(url.searchParams.get("chainId"));
@@ -66,6 +73,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (isPublicVerifierMode()) {
+    return publicVerifierDisabledResponse();
+  }
   try {
     const body = registerEvidenceSchema.parse(await readJsonBody(request));
     const deliverableHash = computeDeliverableHash(body.fixPatch);

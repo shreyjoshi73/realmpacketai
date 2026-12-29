@@ -1,11 +1,17 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { StatusBadge } from "@/components/StatusBadge";
+import { isPublicVerifierMode } from "@/lib/public-verifier";
 import { getDashboardBounties, getEscrowFeed } from "@/lib/queries";
 import { getPrisma } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function BountiesPage() {
+  if (isPublicVerifierMode()) {
+    redirect("/erc8183");
+  }
+
   const prisma = getPrisma();
   const [bounties, escrow] = await Promise.all([
     getDashboardBounties(prisma),

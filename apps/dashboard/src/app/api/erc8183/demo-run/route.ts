@@ -5,11 +5,18 @@ import {
 import { runLocalEvmDemo } from "@realm/erc8183-evaluator";
 import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/http";
+import {
+  isPublicVerifierMode,
+  publicVerifierDisabledResponse,
+} from "@/lib/public-verifier";
 import { getPrisma } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST() {
+  if (isPublicVerifierMode()) {
+    return publicVerifierDisabledResponse();
+  }
   try {
     const prisma = getPrisma();
     const demo = await runLocalEvmDemo();
