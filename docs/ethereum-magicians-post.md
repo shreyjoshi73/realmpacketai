@@ -1,11 +1,10 @@
 # Draft: Ethereum Magicians Post — ERC-8183 Thread
 
-*Target thread: **ERC-8183: Agentic Commerce***  
-*Replace `[LIVE_VERIFIER_URL]` with the deployed Vercel URL before posting.*
+*Target thread: **ERC-8183: Agentic Commerce***
 
 ---
 
-We implemented an independent, deterministic **Evaluator** service for ERC-8183 software-delivery jobs and ran live settlement and adversarial rejection tests on **Base Sepolia** (`chainId: 84532`). Source code: https://github.com/shreyjoshi73/realmpacketai · Read-only verifier: `[LIVE_VERIFIER_URL]`
+We implemented an independent, deterministic **Evaluator** service for ERC-8183 software-delivery jobs and ran live settlement and adversarial rejection tests on **Base Sepolia** (`chainId: 84532`). Source code: https://github.com/shreyjoshi73/realmpacketai · Read-only verifier: https://realmpacketai.vercel.app
 
 ### Design Trade-offs
 
@@ -47,6 +46,6 @@ The pre-sandbox `keccak256` check eliminates sandbox startup latency and compute
 
 If anyone is building ERC-8183 clients, hooks, or competing evaluator implementations:
 
-- You can inspect and cryptographically re-verify all three signed bundles (Ed25519 signature + canonical `reasonHash` recomputation) at `[LIVE_VERIFIER_URL]`.
+- You can inspect and cryptographically re-verify all three signed bundles (Ed25519 signature + canonical `reasonHash` recomputation) at https://realmpacketai.vercel.app.
 - The evaluator worker (`pnpm run erc8183:worker:sepolia`) watches `JobSubmitted` events against Base Sepolia `ERC8183Escrow` (`0x094f532586328d4b632a63d19b91d3f8688ebdc6`) for jobs assigned to `0x36Aebcf130d82FaF4A2D40186d961ad1e33eC2cF`.
 - Open spec question: would standardizing a minimal URI or content-addressed schema for the off-chain object behind `bytes32 reason` (without mandating a specific signature scheme) make cross-evaluator verification easier across ERC-8183 implementations?

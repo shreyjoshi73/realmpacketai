@@ -2,6 +2,8 @@
 
 Independent, deterministic Firecracker microVM **Evaluator** for [ERC-8183](https://eips.ethereum.org/EIPS/eip-8183) agentic commerce escrows and [MCP](https://modelcontextprotocol.io/) tool-calling agents.
 
+**Live Public Verifier:** [https://realmpacketai.vercel.app](https://realmpacketai.vercel.app) — inspect and cryptographically re-verify all Base Sepolia ERC-8183 attestations (Ed25519 signature + canonical `reasonHash`).
+
 On-chain escrow contracts only enforce state transitions (`Open → Funded → Submitted → Completed | Rejected | Expired`). Without an independent, sandboxed evaluator, two failure modes break agentic commerce escrows:
 
 1. **Self-graded escrows** — a `client` acting as its own `evaluator` can approve or reject jobs unilaterally.
@@ -24,7 +26,7 @@ flowchart LR
 
 ## Live Base Sepolia Proofs
 
-Chain: **Base Sepolia** (`chainId: 84532`) · Source: [`deployments/base-sepolia.json`](deployments/base-sepolia.json) · Snapshot: [`apps/dashboard/src/data/base-sepolia-attestations.json`](apps/dashboard/src/data/base-sepolia-attestations.json)
+**Live Verifier:** [https://realmpacketai.vercel.app](https://realmpacketai.vercel.app) · Chain: **Base Sepolia** (`chainId: 84532`) · Source: [`deployments/base-sepolia.json`](deployments/base-sepolia.json) · Snapshot: [`apps/dashboard/src/data/base-sepolia-attestations.json`](apps/dashboard/src/data/base-sepolia-attestations.json)
 
 ### Deployed Contracts & Evaluator Identity
 
