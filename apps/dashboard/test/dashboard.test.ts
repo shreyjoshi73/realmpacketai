@@ -670,6 +670,214 @@ describe("Next.js Dashboard SSR & REST API contract tests", () => {
       assert.match(html, /href="\/erc8183"/);
       assert.match(html, /sepolia\.basescan\.org\/tx\/0xac7cd28bd88128f2d2b5de899228a51e60577112098114010fa25bee00f9123a/);
       assert.equal(html.includes("BEGIN PRIVATE KEY"), false);
+
+      // 8. Stateless Streamable HTTP MCP endpoint (/api/mcp).
+      const mcpOptionsRes = await fetch(`${baseUrl}/api/mcp`, {
+        method: "OPTIONS",
+      });
+      assert.equal(mcpOptionsRes.status, 204);
+      assert.equal(
+        mcpOptionsRes.headers.get("access-control-allow-origin"),
+        "*",
+      );
+      assert.match(
+        mcpOptionsRes.headers.get("access-control-allow-headers") ?? "",
+        /MCP-Protocol-Version/,
+      );
+
+      const mcpGetRes = await fetch(`${baseUrl}/api/mcp`);
+      assert.equal(mcpGetRes.status, 200);
+      assert.equal(mcpGetRes.headers.get("access-control-allow-origin"), "*");
+      const mcpMeta = (await mcpGetRes.json()) as {
+        transport: string;
+        readOnly: boolean;
+        tools: Array<{ name: string }>;
+      };
+      assert.equal(mcpMeta.transport, "streamable-http");
+      assert.equal(mcpMeta.readOnly, true);
+      assert.equal(mcpMeta.tools.length, 4);
+
+      const mcpInitRes = await fetch(`${baseUrl}/api/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-03-26",
+            capabilities: {},
+            clientInfo: { name: "test-client", version: "1.0.0" },
+          },
+        }),
+      });
+      assert.equal(mcpInitRes.status, 200);
+      assert.equal(mcpInitRes.headers.get("access-control-allow-origin"), "*");
+      const mcpInitBody = (await mcpInitRes.json()) as {
+        jsonrpc: string;
+        id: number;
+        result: {
+          protocolVersion: string;
+          serverInfo: { name: string };
+          capabilities: { tools: { listChanged: boolean } };
+        };
+      };
+      assert.equal(mcpInitBody.jsonrpc, "2.0");
+      assert.equal(mcpInitBody.id, 1);
+      assert.equal(mcpInitBody.result.protocolVersion, "2025-03-26");
+      assert.equal(
+        mcpInitBody.result.serverInfo.name,
+        "realmpacketai-erc8183-verifier",
+      );
+
+      const mcpNotifRes = await fetch(`${baseUrl}/api/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "notifications/initialized",
+        }),
+      });
+      assert.equal(mcpNotifRes.status, 202);
+
+      const mcpListRes = await fetch(`${baseUrl}/api/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/list",
+        }),
+      });
+      assert.equal(mcpListRes.status, 200);
+      const mcpListBody = (await mcpListRes.json()) as {
+        jsonrpc: string;
+        id: number;
+        result: { tools: Array<{ name: string }> };
+      };
+      const toolNames = mcpListBody.result.tools.map((t) => t.name).sort();
+      assert.deepEqual(toolNames, [
+        "get_evaluator_identity",
+        "list_base_sepolia_attestations",
+        "verify_reason_hash",
+        "verify_signed_bundle",
+      ]);
+
+      const mcpCallListRes = await fetch(`${baseUrl}/api/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: {
+            name: "list_base_sepolia_attestations",
+            arguments: {},
+          },
+        }),
+      });
+      assert.equal(mcpCallListRes.status, 200);
+      const mcpCallListBody = (await mcpCallListRes.json()) as {
+        result: { content: Array<{ type: string; text: string }>; isError?: boolean };
+      };
+      assert.notEqual(mcpCallListBody.result.isError, true);
+      const listedPayload = JSON.parse(
+        mcpCallListBody.result.content[0]!.text,
+      ) as {
+        count: number;
+        attestations: Array<{
+          jobId: string;
+          outcome: string;
+          reasonHash: string;
+          explorerTxUrl: string;
+        }>;
+      };
+      assert.equal(listedPayload.count, 3);
+      assert.equal(listedPayload.attestations[0]?.jobId, "1");
+      assert.equal(listedPayload.attestations[0]?.outcome, "COMPLETE");
+      assert.match(
+        listedPayload.attestations[0]?.explorerTxUrl ?? "",
+        /^https:\/\/sepolia\.basescan\.org\/tx\/0x/,
+      );
+
+      const mcpCallVerifyRes = await fetch(`${baseUrl}/api/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 4,
+          method: "tools/call",
+          params: {
+            name: "verify_reason_hash",
+            arguments: { reasonHash: job1.reasonHash },
+          },
+        }),
+      });
+      assert.equal(mcpCallVerifyRes.status, 200);
+      const mcpVerifyRaw = await mcpCallVerifyRes.text();
+      assert.equal(mcpVerifyRaw.includes("BEGIN PRIVATE KEY"), false);
+      const mcpCallVerifyBody = JSON.parse(mcpVerifyRaw) as {
+        result: { content: Array<{ type: string; text: string }>; isError?: boolean };
+      };
+      assert.notEqual(mcpCallVerifyBody.result.isError, true);
+      const verifyPayload = JSON.parse(
+        mcpCallVerifyBody.result.content[0]!.text,
+      ) as {
+        found: boolean;
+        attestation: { jobId: string; outcome: string };
+        bundle: Record<string, unknown>;
+        verification: {
+          signatureValid: boolean;
+          reasonHashMatches: boolean;
+          verified: boolean;
+          matchesServerKey: boolean;
+        };
+      };
+      assert.equal(verifyPayload.found, true);
+      assert.equal(verifyPayload.attestation.jobId, "1");
+      assert.equal(verifyPayload.attestation.outcome, "COMPLETE");
+      assert.equal(verifyPayload.verification.signatureValid, true);
+      assert.equal(verifyPayload.verification.reasonHashMatches, true);
+      assert.equal(verifyPayload.verification.verified, true);
+      assert.equal(verifyPayload.verification.matchesServerKey, true);
+
+      const mcpCallBundleRes = await fetch(`${baseUrl}/api/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 5,
+          method: "tools/call",
+          params: {
+            name: "verify_signed_bundle",
+            arguments: { bundle: verifyPayload.bundle },
+          },
+        }),
+      });
+      assert.equal(mcpCallBundleRes.status, 200);
+      const mcpCallBundleBody = (await mcpCallBundleRes.json()) as {
+        result: { content: Array<{ type: string; text: string }>; isError?: boolean };
+      };
+      assert.notEqual(mcpCallBundleBody.result.isError, true);
+      const bundleVerifyPayload = JSON.parse(
+        mcpCallBundleBody.result.content[0]!.text,
+      ) as {
+        verified: boolean;
+        usedDefaultPublicKey: boolean;
+        verification: {
+          signatureValid: boolean;
+          reasonHashMatches: boolean;
+          matchesRealmPacketBaseSepoliaKey: boolean;
+        };
+      };
+      assert.equal(bundleVerifyPayload.verified, true);
+      assert.equal(bundleVerifyPayload.usedDefaultPublicKey, true);
+      assert.equal(bundleVerifyPayload.verification.signatureValid, true);
+      assert.equal(bundleVerifyPayload.verification.reasonHashMatches, true);
+      assert.equal(
+        bundleVerifyPayload.verification.matchesRealmPacketBaseSepoliaKey,
+        true,
+      );
     } finally {
       await stopProcess(server);
       if (stderrLog.trim().length > 0) {

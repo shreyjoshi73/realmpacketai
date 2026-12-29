@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.shreyjoshi73/realmpacketai",
+  "title": "RealmPacketAI ERC-8183 Verifier",
+  "description": "Verify Base Sepolia ERC-8183 Firecracker sandbox attestations and Ed25519 reasonHash proofs.",
+  "version": "0.1.0",
+  "websiteUrl": "https://realmpacketai.vercel.app",
+  "repository": {
+    "url": "https://github.com/shreyjoshi73/realmpacketai",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://realmpacketai.vercel.app/api/mcp"
+    }
+  ]
+}

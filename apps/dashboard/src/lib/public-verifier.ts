@@ -61,6 +61,35 @@ export interface ListPublicAttestationsOptions {
   limit?: number;
 }
 
+export interface PublicDeploymentInfo {
+  chainId: number;
+  networkName: string;
+  explorerBaseUrl: string;
+  exportedAt: string;
+  deployment: {
+    deployedAt: string;
+    deployerAddress: string;
+    evaluatorAddress: string;
+    mockUsdcAddress: string;
+    escrowAddress: string;
+    mockUsdcTxHash: string;
+    escrowTxHash: string;
+  };
+}
+
+/**
+ * Returns deployment and network metadata from the bundled public Base Sepolia snapshot.
+ */
+export function getPublicDeploymentInfo(): PublicDeploymentInfo {
+  return {
+    chainId: snapshotData.chainId,
+    networkName: snapshotData.networkName,
+    explorerBaseUrl: snapshotData.explorerBaseUrl,
+    exportedAt: snapshotData.exportedAt,
+    deployment: { ...snapshotData.deployment },
+  };
+}
+
 /**
  * Returns true when running as the zero-cost, read-only public Vercel verifier.
  */

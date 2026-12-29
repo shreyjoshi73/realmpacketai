@@ -71,6 +71,18 @@ MCowBQYDK2VwAyEAB1TdcbZXEcIje3mbiXn35jHTkkKOQf8HlnvtgNwYaA8=
 
 ## MCP Server Setup
 
+### Connect via Remote MCP (Zero Install)
+
+```json
+{
+  "mcpServers": {
+    "realmpacketai": { "type": "http", "url": "https://realmpacketai.vercel.app/api/mcp" }
+  }
+}
+```
+
+### Local Stdio MCP
+
 Build the workspace first (`pnpm run build`), then register `packages/mcp-server/dist/main.js` in your MCP client config:
 
 ```json
