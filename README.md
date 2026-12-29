@@ -73,6 +73,8 @@ MCowBQYDK2VwAyEAB1TdcbZXEcIje3mbiXn35jHTkkKOQf8HlnvtgNwYaA8=
 
 ### Connect via Remote MCP (Zero Install)
 
+[![RealmPacketAI MCP connector on Glama](https://glama.ai/mcp/connectors/io.github.shreyjoshi73/realmpacketai/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.shreyjoshi73/realmpacketai) · [Listed on Glama](https://glama.ai/mcp/connectors/io.github.shreyjoshi73/realmpacketai)
+
 ```json
 {
   "mcpServers": {

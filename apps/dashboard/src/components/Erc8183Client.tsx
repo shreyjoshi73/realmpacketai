@@ -59,6 +59,10 @@ interface DemoRunApiResponse {
 }
 
 const BASE_SEPOLIA_CHAIN_ID = 84532;
+const GLAMA_CONNECTOR_URL =
+  "https://glama.ai/mcp/connectors/io.github.shreyjoshi73/realmpacketai";
+const GLAMA_BADGE_URL =
+  "https://glama.ai/mcp/connectors/io.github.shreyjoshi73/realmpacketai/badges/score.svg";
 
 function baseSepoliaTxUrl(txHash: string): string {
   return `https://sepolia.basescan.org/tx/${txHash}`;
@@ -593,6 +597,23 @@ export function Erc8183Client({
           </div>
         )}
       </section>
+
+      {/* Footer */}
+      <footer className="flex flex-wrap items-center justify-end border-t border-slate-800/80 pt-5">
+        <a
+          href={GLAMA_CONNECTOR_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2.5 rounded-md border border-slate-800 bg-slate-900/50 px-3 py-1.5 text-xs text-slate-400 transition hover:border-slate-700 hover:bg-slate-900 hover:text-slate-200"
+        >
+          <span>Listed on Glama</span>
+          <img
+            src={GLAMA_BADGE_URL}
+            alt="RealmPacketAI Glama MCP connector score badge"
+            className="h-5 w-auto"
+          />
+        </a>
+      </footer>
     </div>
   );
 }
