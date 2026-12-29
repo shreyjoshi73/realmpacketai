@@ -2,6 +2,7 @@ node_modules/
 .env
 .env.local
 .demo-state.json
+.erc8183-worker-cursor.json
 .next/
 dist/
 dist-test/

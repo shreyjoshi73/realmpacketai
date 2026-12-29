@@ -17,6 +17,8 @@
     "demo:seller": "tsx scripts/demo-seller.ts",
     "erc8183:deploy:sepolia": "node --env-file-if-exists=.env --import tsx packages/erc8183-evaluator/scripts/deploy-base-sepolia.ts",
     "erc8183:demo:sepolia": "node --env-file-if-exists=.env --import tsx packages/erc8183-evaluator/scripts/settle-base-sepolia.ts",
+    "erc8183:worker:sepolia": "node --env-file-if-exists=.env --import tsx packages/erc8183-evaluator/scripts/worker-base-sepolia.ts",
+    "erc8183:demo:reject:sepolia": "node --env-file-if-exists=.env --import tsx packages/erc8183-evaluator/scripts/demo-reject-base-sepolia.ts",
     "dashboard:dev": "pnpm --filter @realm/dashboard run dev",
     "worker:dev": "node --env-file-if-exists=.env apps/seller-worker/dist/main.js",
     "worker:once": "node --env-file-if-exists=.env apps/seller-worker/dist/main.js --once",
