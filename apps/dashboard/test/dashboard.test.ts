@@ -121,6 +121,8 @@ describe("Next.js Dashboard SSR & REST API contract tests", () => {
           DATABASE_URL: databaseUrl,
           RECEIPT_SIGNING_PRIVATE_KEY: privateKeyPem,
           SANDBOX_DRIVER: "local",
+          E2B_API_KEY: "",
+          ERC8183_EVALUATOR_PRIVATE_KEY: "",
           NODE_ENV: "production",
         },
         stdio: ["ignore", "pipe", "pipe"],
@@ -399,6 +401,119 @@ describe("Next.js Dashboard SSR & REST API contract tests", () => {
       assert.equal(missingBountyApi.status, 404);
       const missingAgentApi = await fetch(`${baseUrl}/api/agents/unknown-id-123`);
       assert.equal(missingAgentApi.status, 404);
+
+      // 10. ERC-8183 REST API, local EVM demo-run, verification, and /erc8183 SSR page.
+      const infoRes = await fetch(`${baseUrl}/api/erc8183/info`);
+      assert.equal(infoRes.status, 200);
+      const infoText = await infoRes.text();
+      assert.equal(infoText.includes("BEGIN PRIVATE KEY"), false);
+      const infoBody = JSON.parse(infoText) as {
+        evaluatorAddress: string | null;
+        ed25519PublicKeyPem: string | null;
+        allowSelfEvaluation: boolean;
+        sandboxDriver: string;
+        supportedNetworks: Array<{ chainId: number; name: string }>;
+      };
+      assert.equal(infoBody.evaluatorAddress, null);
+      assert.ok(infoBody.ed25519PublicKeyPem?.includes("BEGIN PUBLIC KEY"));
+      assert.equal(infoBody.allowSelfEvaluation, false);
+      assert.equal(infoBody.sandboxDriver, "local");
+      assert.ok(infoBody.supportedNetworks.some((n) => n.chainId === 84532));
+
+      const evContract = "0x2222222222222222222222222222222222222222";
+      const evPatch = JSON.stringify({ "index.js": "export const ok = true;\n" });
+      const evPostRes = await fetch(`${baseUrl}/api/erc8183/evidence`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chainId: 84532,
+          contractAddress: evContract,
+          jobId: "42",
+          testCommand: "node test.js",
+          baseFiles: { "index.js": "export const ok = false;\n" },
+          testFiles: [{ path: "test.js", content: "console.log('ok');" }],
+          fixPatch: evPatch,
+        }),
+      });
+      assert.equal(evPostRes.status, 201);
+      const evPosted = (await evPostRes.json()) as {
+        deliverableHash: string;
+        evidence: { id: string; jobId: string; chainId: number };
+      };
+      assert.match(evPosted.deliverableHash, /^0x[0-9a-f]{64}$/);
+      assert.equal(evPosted.evidence.jobId, "42");
+
+      const evListRes = await fetch(
+        `${baseUrl}/api/erc8183/evidence?chainId=84532&contractAddress=${evContract}&jobId=42`,
+      );
+      assert.equal(evListRes.status, 200);
+      const evListBody = (await evListRes.json()) as {
+        evidence: Array<{ deliverableHash: string }>;
+      };
+      assert.equal(evListBody.evidence.length, 1);
+      assert.equal(evListBody.evidence[0]?.deliverableHash, evPosted.deliverableHash);
+
+      const demoRes = await fetch(`${baseUrl}/api/erc8183/demo-run`, {
+        method: "POST",
+      });
+      assert.equal(demoRes.status, 200);
+      const demoText = await demoRes.text();
+      assert.equal(demoText.includes("BEGIN PRIVATE KEY"), false);
+      const demoBody = JSON.parse(demoText) as {
+        chainId: number;
+        escrowAddress: string;
+        runs: Array<{
+          outcome: string;
+          reasonHash: string;
+          txHash: string;
+          jobId: string;
+        }>;
+      };
+      assert.equal(demoBody.chainId, 31337);
+      assert.equal(demoBody.runs.length, 2);
+      assert.ok(demoBody.runs.some((r) => r.outcome === "COMPLETE"));
+      assert.ok(demoBody.runs.some((r) => r.outcome === "REJECT"));
+
+      const attListRes = await fetch(`${baseUrl}/api/erc8183/attestations`);
+      assert.equal(attListRes.status, 200);
+      const attListBody = (await attListRes.json()) as {
+        attestations: Array<{ reasonHash: string; outcome: string }>;
+      };
+      assert.equal(attListBody.attestations.length, 2);
+
+      const firstReasonHash = demoBody.runs[0]!.reasonHash;
+      const attVerifyRes = await fetch(
+        `${baseUrl}/api/erc8183/attestations/${firstReasonHash}`,
+      );
+      assert.equal(attVerifyRes.status, 200);
+      const attVerifyText = await attVerifyRes.text();
+      assert.equal(attVerifyText.includes("BEGIN PRIVATE KEY"), false);
+      const attVerifyBody = JSON.parse(attVerifyText) as {
+        verification: {
+          signatureValid: boolean;
+          reasonHashMatches: boolean;
+          verified: boolean;
+        };
+        bundle: { reasonHash: string };
+      };
+      assert.equal(attVerifyBody.verification.signatureValid, true);
+      assert.equal(attVerifyBody.verification.reasonHashMatches, true);
+      assert.equal(attVerifyBody.verification.verified, true);
+      assert.equal(attVerifyBody.bundle.reasonHash.toLowerCase(), firstReasonHash.toLowerCase());
+
+      const missingAttRes = await fetch(
+        `${baseUrl}/api/erc8183/attestations/0x${"f".repeat(64)}`,
+      );
+      assert.equal(missingAttRes.status, 404);
+
+      const erc8183Html = await (await fetch(`${baseUrl}/erc8183`)).text();
+      assert.match(erc8183Html, /ERC-8183/);
+      assert.match(erc8183Html, /Self-Grading: Blocked/);
+      assert.match(erc8183Html, /COMPLETE/);
+      assert.match(erc8183Html, /REJECT/);
+      assert.match(erc8183Html, /Set ERC8183_EVALUATOR_PRIVATE_KEY for live chain/);
+      assert.equal(erc8183Html.includes("BEGIN PRIVATE KEY"), false);
+      assert.match(homeHtml, /href="\/erc8183"/);
     } finally {
       await stopProcess(server);
       if (stderrLog.trim().length > 0) {

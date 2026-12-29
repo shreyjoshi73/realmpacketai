@@ -11,19 +11,32 @@ import {
   evaluateAndSettle,
   getAgentProfile,
   getBountyStatus,
+  getErc8183AttestationByReasonHash,
   getPublicVerificationKeyPem,
   isDomainError,
   listOpenBounties,
   postBounty,
   submitFix,
+  upsertErc8183Evidence,
   verifyReceipt,
+  verifyReceiptSignature,
   type PrismaClient,
   type SandboxEvaluatorLike,
 } from "@realm/domain";
+import {
+  computeDeliverableHash,
+  getErc8183EvaluatorInfo,
+  hashUtf8,
+  verifyAttestationBundle,
+  type AttestationBundle,
+} from "@realm/erc8183-evaluator";
 import { ZodError, type z } from "zod";
 import {
   MCP_TOOL_DEFINITIONS,
   claimBountyArgsSchema,
+  erc8183EvaluatorInfoArgsSchema,
+  erc8183RegisterEvidenceArgsSchema,
+  erc8183VerifyAttestationArgsSchema,
   getAgentProfileArgsSchema,
   getBountyStatusArgsSchema,
   listOpenBountiesArgsSchema,
@@ -154,6 +167,22 @@ function tryGetPublicKeyPem(): string | undefined {
   }
 }
 
+function isAttestationBundle(value: unknown): value is AttestationBundle {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.payload === "object" &&
+    v.payload !== null &&
+    typeof v.canonicalPayload === "string" &&
+    typeof v.signature === "string" &&
+    typeof v.publicKeyPem === "string" &&
+    typeof v.canonicalBundle === "string" &&
+    typeof v.reasonHash === "string"
+  );
+}
+
 async function handleToolCall(
   deps: McpServerDeps,
   name: string,
@@ -166,7 +195,85 @@ async function handleToolCall(
     });
   }
 
-  // Every tool other than discovery requires valid agent authentication FIRST.
+  // Read-only ERC-8183 discovery and audit tools do not require an API key.
+  if (name === "erc8183_evaluator_info") {
+    parseStrict(erc8183EvaluatorInfoArgsSchema, rawArgs);
+    return getErc8183EvaluatorInfo();
+  }
+
+  if (name === "erc8183_verify_attestation") {
+    const args = parseStrict(erc8183VerifyAttestationArgsSchema, rawArgs);
+    const attestation = await getErc8183AttestationByReasonHash(
+      deps.prisma,
+      args.reasonHash,
+    );
+    if (!attestation) {
+      return {
+        found: false,
+        attestation: null,
+        bundle: null,
+        verification: {
+          signatureValid: false,
+          reasonHashMatches: false,
+          verified: false,
+        },
+      };
+    }
+
+    let parsed: unknown = null;
+    try {
+      parsed = JSON.parse(attestation.bundleJson);
+    } catch {
+      return {
+        found: true,
+        attestation,
+        bundle: null,
+        verification: {
+          signatureValid: false,
+          reasonHashMatches: false,
+          verified: false,
+        },
+      };
+    }
+
+    if (!isAttestationBundle(parsed)) {
+      return {
+        found: true,
+        attestation,
+        bundle: null,
+        verification: {
+          signatureValid: false,
+          reasonHashMatches: false,
+          verified: false,
+        },
+      };
+    }
+
+    const bundle = parsed;
+    const signatureValid = verifyReceiptSignature(
+      bundle.canonicalPayload,
+      bundle.signature,
+      bundle.publicKeyPem,
+    );
+    const recomputedReasonHash = hashUtf8(bundle.canonicalBundle);
+    const reasonHashMatches =
+      recomputedReasonHash.toLowerCase() === attestation.reasonHash.toLowerCase() &&
+      bundle.reasonHash.toLowerCase() === attestation.reasonHash.toLowerCase();
+    const verified = verifyAttestationBundle(bundle) && reasonHashMatches;
+
+    return {
+      found: true,
+      attestation,
+      bundle,
+      verification: {
+        signatureValid,
+        reasonHashMatches,
+        verified,
+      },
+    };
+  }
+
+  // Every other tool requires valid agent authentication FIRST.
   const apiKey = extractApiKey(rawArgs, deps.defaultApiKey);
   const actor = await authenticate(deps.prisma, apiKey);
 
@@ -284,6 +391,35 @@ async function handleToolCall(
       return {
         ...verification,
         ...(publicKeyPem !== undefined ? { publicKeyPem } : {}),
+      };
+    }
+
+    case "erc8183_register_evidence": {
+      const args = parseStrict(erc8183RegisterEvidenceArgsSchema, rawArgs);
+      const deliverableHash = computeDeliverableHash(args.fixPatch);
+      const baseFilesJson =
+        typeof args.baseFiles === "string"
+          ? args.baseFiles
+          : JSON.stringify(args.baseFiles);
+      const testFilesJson =
+        typeof args.testFiles === "string"
+          ? args.testFiles
+          : JSON.stringify(args.testFiles);
+
+      const evidence = await upsertErc8183Evidence(deps.prisma, {
+        chainId: args.chainId,
+        contractAddress: args.contractAddress,
+        jobId: args.jobId,
+        deliverableHash,
+        testCommand: args.testCommand,
+        baseFilesJson,
+        testFilesJson,
+        fixPatchJson: args.fixPatch,
+      });
+
+      return {
+        evidence,
+        deliverableHash,
       };
     }
 

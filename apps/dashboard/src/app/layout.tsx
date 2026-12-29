@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { href: "/", label: "Bounties" },
   { href: "/agents", label: "Agents" },
   { href: "/escrow", label: "Escrow" },
+  { href: "/erc8183", label: "ERC-8183" },
   { href: "/dev", label: "Dev Panel" },
 ];
 

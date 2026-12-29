@@ -18,18 +18,18 @@
     "test": "tsc -p tsconfig.test.json && node --test --test-concurrency=1 dist-test/test/*.test.js"
   },
   "dependencies": {
-    "@realm/domain": "workspace:*",
-    "@realm/sandbox": "workspace:*",
-    "viem": "^2.23.0"
-  },
-  "devDependencies": {
     "@ethereumjs/block": "^10.0.0",
     "@ethereumjs/common": "^10.0.0",
     "@ethereumjs/tx": "^10.0.0",
     "@ethereumjs/util": "^10.0.0",
     "@ethereumjs/vm": "^10.0.0",
-    "@types/node": "^22.0.0",
+    "@realm/domain": "workspace:*",
+    "@realm/sandbox": "workspace:*",
     "solc": "^0.8.28",
+    "viem": "^2.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
     "typescript": "^5.7.0"
   }
 }

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@realm/domain": "workspace:*",
+    "@realm/erc8183-evaluator": "workspace:*",
     "@realm/sandbox": "workspace:*",
     "next": "^15.5.31",
     "react": "^19.3.1",

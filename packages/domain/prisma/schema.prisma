@@ -122,3 +122,35 @@ model EvalLog {
   output       String?
   reason       String?
 }
+
+model Erc8183Evidence {
+  id              String   @id @default(cuid())
+  chainId         Int
+  contractAddress String
+  jobId           String
+  deliverableHash String
+  testCommand     String
+  baseFilesJson   String
+  testFilesJson   String
+  fixPatchJson    String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([chainId, contractAddress, jobId])
+}
+
+model Erc8183Attestation {
+  id              String   @id @default(cuid())
+  reasonHash      String   @unique
+  chainId         Int
+  contractAddress String
+  jobId           String
+  deliverableHash String
+  outcome         String   // COMPLETE | REJECT
+  txHash          String
+  exitCode        Int
+  timedOut        Boolean
+  durationMs      Int
+  bundleJson      String
+  createdAt       DateTime @default(now())
+}

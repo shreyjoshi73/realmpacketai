@@ -6,7 +6,7 @@ import type { Abi, Hex } from "viem";
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Works from both test/ and dist-test/test/.
+// Works from src/, dist/, and dist-test/src/.
 const PACKAGE_ROOT = path.resolve(
   __dirname,
   __dirname.includes(`${path.sep}dist-test${path.sep}`) ? "../.." : "..",
@@ -50,7 +50,17 @@ interface SolcModule {
   compile(input: string): string;
 }
 
+let cachedContracts: CompiledContracts | undefined;
+
+/**
+ * Compiles `MockUSDC.sol` and `ERC8183Escrow.sol` with `solc` (cached in
+ * memory after the first call so repeated local demo runs are fast).
+ */
 export function compileContracts(): CompiledContracts {
+  if (cachedContracts) {
+    return cachedContracts;
+  }
+
   const solc = require("solc") as SolcModule;
 
   const mockUsdcSource = readFileSync(
@@ -99,7 +109,7 @@ export function compileContracts(): CompiledContracts {
     throw new Error("Compiled contract artifacts missing MockUSDC or ERC8183Escrow");
   }
 
-  return {
+  cachedContracts = {
     MockUSDC: {
       abi: mockUsdc.abi,
       bytecode: `0x${mockUsdc.evm.bytecode.object}` as Hex,
@@ -109,4 +119,6 @@ export function compileContracts(): CompiledContracts {
       bytecode: `0x${escrow.evm.bytecode.object}` as Hex,
     },
   };
+
+  return cachedContracts;
 }

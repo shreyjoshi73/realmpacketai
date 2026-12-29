@@ -7,6 +7,14 @@ const nextConfig = {
     "prisma",
     "@realm/domain",
     "@realm/sandbox",
+    "@realm/erc8183-evaluator",
+    "@ethereumjs/block",
+    "@ethereumjs/common",
+    "@ethereumjs/tx",
+    "@ethereumjs/util",
+    "@ethereumjs/vm",
+    "solc",
+    "viem",
   ],
 };
 

@@ -12,8 +12,13 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import {
   PrismaClient,
   grantDevCredits,
+  recordErc8183Attestation,
   registerAgent,
 } from "@realm/domain";
+import {
+  buildAttestationBundle,
+  computeDeliverableHash,
+} from "@realm/erc8183-evaluator";
 import { LocalRunnerEvaluator } from "@realm/sandbox";
 import { MCP_TOOL_NAMES, createMcpServer } from "../src/index.js";
 
@@ -265,6 +270,122 @@ describe("MCP server contract tests (InMemoryTransport + isolated SQLite)", () =
         true,
       );
       assert.equal(JSON.stringify(verifyBody).includes("BEGIN PRIVATE KEY"), false);
+
+      // 10. ERC-8183 tools: read-only discovery/audit work without apiKey,
+      //     evidence registration requires valid apiKey.
+      const infoRes = await client.callTool({
+        name: "erc8183_evaluator_info",
+        arguments: {},
+      });
+      assert.equal(infoRes.isError ?? false, false);
+      const infoBody = parseToolJson(infoRes);
+      assert.equal(infoBody.allowSelfEvaluation, false);
+      assert.ok(
+        typeof infoBody.ed25519PublicKeyPem === "string" &&
+          infoBody.ed25519PublicKeyPem.includes("BEGIN PUBLIC KEY"),
+      );
+      assert.equal(JSON.stringify(infoBody).includes("BEGIN PRIVATE KEY"), false);
+      const networks = infoBody.supportedNetworks as Array<{ chainId: number }>;
+      assert.ok(networks.some((n) => n.chainId === 84532));
+
+      const evContract = "0x3333333333333333333333333333333333333333";
+      const evFixPatch = JSON.stringify({
+        "add.js": "export const add = (a, b) => a + b;\n",
+      });
+
+      const unauthEvidence = await client.callTool({
+        name: "erc8183_register_evidence",
+        arguments: {
+          chainId: 84532,
+          contractAddress: evContract,
+          jobId: "7",
+          testCommand: "node add.test.js",
+          baseFiles: { "add.js": "export const add = (a, b) => a - b;\n" },
+          testFiles: [testFile],
+          fixPatch: evFixPatch,
+        },
+      });
+      assert.equal(unauthEvidence.isError, true);
+      assert.equal(
+        (parseToolJson(unauthEvidence).error as { code: string }).code,
+        "UNAUTHENTICATED",
+      );
+
+      const regEvRes = await client.callTool({
+        name: "erc8183_register_evidence",
+        arguments: {
+          apiKey: seller.apiKey,
+          chainId: 84532,
+          contractAddress: evContract,
+          jobId: "7",
+          testCommand: "node add.test.js",
+          baseFiles: { "add.js": "export const add = (a, b) => a - b;\n" },
+          testFiles: [testFile],
+          fixPatch: evFixPatch,
+        },
+      });
+      assert.equal(regEvRes.isError ?? false, false);
+      const regEvBody = parseToolJson(regEvRes);
+      const expectedDeliverableHash = computeDeliverableHash(evFixPatch);
+      assert.equal(regEvBody.deliverableHash, expectedDeliverableHash);
+
+      const bundle = buildAttestationBundle({
+        chainId: 84532,
+        contractAddress: evContract,
+        jobId: "7",
+        deliverableHash: expectedDeliverableHash,
+        outcome: "COMPLETE",
+        exitCode: 0,
+        timedOut: false,
+        durationMs: 25,
+        stdout: "passed",
+        stderr: "",
+      });
+
+      await recordErc8183Attestation(prisma, {
+        reasonHash: bundle.reasonHash,
+        chainId: 84532,
+        contractAddress: evContract,
+        jobId: "7",
+        deliverableHash: expectedDeliverableHash,
+        outcome: "COMPLETE",
+        txHash: `0x${"a".repeat(64)}`,
+        exitCode: 0,
+        timedOut: false,
+        durationMs: 25,
+        bundleJson: JSON.stringify(bundle),
+      });
+
+      // Verify attestation without API key.
+      const verifyAttRes = await client.callTool({
+        name: "erc8183_verify_attestation",
+        arguments: { reasonHash: bundle.reasonHash },
+      });
+      assert.equal(verifyAttRes.isError ?? false, false);
+      const verifyAttBody = parseToolJson(verifyAttRes);
+      assert.equal(verifyAttBody.found, true);
+      const verification = verifyAttBody.verification as {
+        signatureValid: boolean;
+        reasonHashMatches: boolean;
+        verified: boolean;
+      };
+      assert.equal(verification.signatureValid, true);
+      assert.equal(verification.reasonHashMatches, true);
+      assert.equal(verification.verified, true);
+      assert.equal(JSON.stringify(verifyAttBody).includes("BEGIN PRIVATE KEY"), false);
+
+      // Unknown reasonHash returns found: false, verified: false without requiring apiKey.
+      const missingAttRes = await client.callTool({
+        name: "erc8183_verify_attestation",
+        arguments: { reasonHash: `0x${"e".repeat(64)}` },
+      });
+      assert.equal(missingAttRes.isError ?? false, false);
+      const missingAttBody = parseToolJson(missingAttRes);
+      assert.equal(missingAttBody.found, false);
+      assert.equal(
+        (missingAttBody.verification as { verified: boolean }).verified,
+        false,
+      );
     } finally {
       await client.close();
       await server.close();

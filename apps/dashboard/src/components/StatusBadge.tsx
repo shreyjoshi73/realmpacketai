@@ -19,6 +19,8 @@ const BADGE_STYLES: Record<string, string> = {
   EXIT_NONZERO: "border-rose-500/40 bg-rose-500/10 text-rose-300",
   TIMEOUT: "border-amber-500/40 bg-amber-500/10 text-amber-300",
   INFRA_ERROR: "border-rose-500/40 bg-rose-500/10 text-rose-300",
+  COMPLETE: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  REJECT: "border-rose-500/40 bg-rose-500/10 text-rose-300",
 };
 
 export function StatusBadge({ value }: { value: string }) {

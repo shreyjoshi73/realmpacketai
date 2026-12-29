@@ -200,6 +200,9 @@ importers:
       '@realm/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@realm/erc8183-evaluator':
+        specifier: workspace:*
+        version: link:../../packages/erc8183-evaluator
       '@realm/sandbox':
         specifier: workspace:*
         version: link:../../packages/sandbox
@@ -275,16 +278,6 @@ importers:
 
   packages/erc8183-evaluator:
     dependencies:
-      '@realm/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@realm/sandbox':
-        specifier: workspace:*
-        version: link:../sandbox
-      viem:
-        specifier: ^2.23.0
-        version: 2.58.15(typescript@5.9.3)(zod@3.25.76)
-    devDependencies:
       '@ethereumjs/block':
         specifier: ^10.0.0
         version: 10.2.0
@@ -300,12 +293,22 @@ importers:
       '@ethereumjs/vm':
         specifier: ^10.0.0
         version: 10.2.0
-      '@types/node':
-        specifier: ^22.0.0
-        version: 22.20.8
+      '@realm/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@realm/sandbox':
+        specifier: workspace:*
+        version: link:../sandbox
       solc:
         specifier: ^0.8.28
         version: 0.8.39(debug@4.4.3)
+      viem:
+        specifier: ^2.23.0
+        version: 2.58.15(typescript@5.9.3)(zod@3.25.76)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
       typescript:
         specifier: ^5.7.0
         version: 5.9.3
@@ -318,6 +321,9 @@ importers:
       '@realm/domain':
         specifier: workspace:*
         version: link:../domain
+      '@realm/erc8183-evaluator':
+        specifier: workspace:*
+        version: link:../erc8183-evaluator
       '@realm/sandbox':
         specifier: workspace:*
         version: link:../sandbox

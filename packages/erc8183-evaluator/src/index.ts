@@ -7,7 +7,26 @@ export {
   hashUtf8,
   verifyAttestationBundle,
 } from "./attestation.js";
+export {
+  compileContracts,
+  type CompiledContract,
+  type CompiledContracts,
+} from "./compile-contracts.js";
+export {
+  runLocalEvmDemo,
+  type LocalEvmDemoJobResult,
+  type LocalEvmDemoResult,
+  type RunLocalEvmDemoOptions,
+} from "./demo.js";
+export {
+  SUPPORTED_ERC8183_NETWORKS,
+  deriveEvaluatorAddressFromEnv,
+  getErc8183EvaluatorInfo,
+  type Erc8183EvaluatorInfo,
+  type SupportedErc8183Network,
+} from "./env.js";
 export { ERC8183Evaluator, ERC8183EvaluatorError } from "./evaluator.js";
+export { TEST_ACCOUNTS, createLocalEvm, type LocalEvm } from "./local-evm.js";
 export {
   JOB_STATUS_NAMES,
   JobStatus,

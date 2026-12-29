@@ -9,15 +9,18 @@ import {
   ERC8183_ABI,
   JobStatus,
   MOCK_ERC20_ABI,
+  TEST_ACCOUNTS,
   buildAttestationBundle,
   canonicalizeJson,
+  compileContracts,
   computeDeliverableHash,
+  createLocalEvm,
   hashUtf8,
   verifyAttestationBundle,
+  type CompiledContracts,
   type JobEvidence,
+  type LocalEvm,
 } from "../src/index.js";
-import { compileContracts, type CompiledContracts } from "./compile-contracts.js";
-import { TEST_ACCOUNTS, createLocalEvm, type LocalEvm } from "./local-evm.js";
 
 const HUNDRED_USDC = 100_000_000n; // 100 * 10^6
 

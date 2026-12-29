@@ -10,7 +10,8 @@
   },
   "references": [
     { "path": "../domain" },
-    { "path": "../sandbox" }
+    { "path": "../sandbox" },
+    { "path": "../erc8183-evaluator" }
   ],
   "include": ["src/**/*.ts", "test/**/*.ts"]
 }
